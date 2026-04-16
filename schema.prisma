@@ -17,6 +17,7 @@ model User {
 
     profilplayer ProfilPlayer?
     team Team?
+    tournament Tournament[]
 }
 
 enum Role {
@@ -26,12 +27,35 @@ enum Role {
 }
 
 model ProfilPlayer {
-    id_profil_player     Int    @id @default(autoincrement())
-    puuid                String @unique
+    id     Int    @id @default(autoincrement())
     created_at DateTime @default(now())
 
     user    User @relation(fields: [id_user], references: [id])
-    id_user Int 
+    id_user Int
+
+    profilplayerleagueoflegend ProfilPlayerLeagueOfLegend?
+
+    teamjoinrequest TeamJoinRequest[]
+}
+
+model ProfilPlayerLeagueOfLegend {
+    id     Int    @id @default(autoincrement())
+    puuid  String @unique
+    role   Position
+    rank   String
+
+    profilplayer ProfilPlayer @relation(fields:[id_profil_player], references:[id])
+    id_profil_player Int @unique
+
+    compositionleagueoflegendroster CompositionLeagueOfLegendRoster?
+}
+
+enum Position {
+  TOP
+  JUNGLE
+  MID
+  ADC
+  SUPPORT
 }
 
 model Team {
@@ -42,8 +66,100 @@ model Team {
     
     user     User    @relation(fields: [owner_id], references: [id])
     owner_id Int
+
+    leagueoflegendroster    LeagueOfLegendRoster[]
+    teamjoinrequest         TeamJoinRequest[]
+    tournamentregistration  TournamentRegistration[]
 }
 
 model LeagueOfLegendRoster {
-    
+    id          Int     @id @default(autoincrement())
+    name        String  @unique
+    created_at  DateTime @default(now())
+
+    team Team @relation(fields: [id_team], references: [id])
+    id_team     Int
+
+    compositionleagueoflegendroster CompositionLeagueOfLegendRoster[]
+}
+
+model CompositionLeagueOfLegendRoster {
+    is_captain  Boolean  @default(false)
+    created_at  DateTime @default(now())
+
+    profil_player    ProfilPlayerLeagueOfLegend @relation(fields: [id_profil_player], references: [id])
+    id_profil_player Int @unique
+    roster           LeagueOfLegendRoster @relation(fields: [id_roster], references: [id])
+    id_roster        Int
+
+    @@id([id_profil_player, id_roster])
+}
+
+model TeamJoinRequest {
+    id Int @id @default(autoincrement())
+    sent_by RequestSender
+    status JoinsRequestStatus
+    created_at DateTime @default(now())
+
+    profilplayer ProfilPlayer @relation(fields: [id_profil_player], references:[id])
+    id_profil_player Int
+
+    team Team @relation(fields: [id_team], references:[id])
+    id_team Int
+}
+
+enum RequestSender {
+    TEAM
+    PLAYER
+}
+
+enum JoinsRequestStatus {
+    PENDING
+    ACCEPTED
+    REFUSED
+}
+
+model Tournament {
+    id          Int @id @default(autoincrement())
+    start_date  DateTime
+    end_time    DateTime
+    format      TournamentFormat
+    seriesFormat SeriesFormat
+    participation_price Float?
+    cashprize Float?
+    max_teams Int?
+    status TournamentStatus @default(UPCOMING)
+
+    user User @relation(fields:[owner_id], references:[id])
+    owner_id Int
+
+    tournamentregistration  TournamentRegistration[]
+}
+
+enum TournamentFormat {
+    SINGLE_ELIMINATION
+    DOUBLE_ELIMINATION
+}
+
+enum SeriesFormat {
+    BO1
+    BO3
+    BO5
+}
+
+enum TournamentStatus {
+    UPCOMING
+    ONGOING
+    FINISHED
+    CANCELLED
+}
+
+model TournamentRegistration {
+    team Team @relation(fields:[id_team], references:[id])
+    id_team Int @unique
+
+    tournament Tournament @relation(fields:[id_tournament], references:[id])
+    id_tournament Int
+
+    @@id([id_team, id_tournament])
 }
