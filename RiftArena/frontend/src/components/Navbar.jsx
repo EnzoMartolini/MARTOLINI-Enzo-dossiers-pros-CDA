@@ -1,9 +1,13 @@
 import { Link } from "react-router-dom"
+import { UserCircle } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/contexts/AuthContext"
 import logo from "@/assets/logo_RiftArena_no_BG-removebg-preview.png"
 
 export default function Navbar() {
+  const { user } = useAuth()
+
   return (
     <nav className="grid grid-cols-3 items-center px-8 py-4 border-b border-border">
       {/* Logo — gauche */}
@@ -33,6 +37,7 @@ export default function Navbar() {
 
       {/* Auth — droite */}
       <div className="flex items-center gap-3 justify-self-end">
+        {/* TODO: conditionner sur `user` quand le back est prêt */}
         <Link
           to="/login"
           className="text-sm text-foreground hover:text-white transition-colors px-4 py-2"
@@ -41,6 +46,9 @@ export default function Navbar() {
         </Link>
         <Link to="/register" className={cn(buttonVariants({ size: "default" }))}>
           S'inscrire
+        </Link>
+        <Link to="/profil" className="text-foreground hover:text-white transition-colors">
+          <UserCircle className="size-7 text-gold" />
         </Link>
       </div>
     </nav>
