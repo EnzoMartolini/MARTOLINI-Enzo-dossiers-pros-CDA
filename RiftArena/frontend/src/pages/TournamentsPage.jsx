@@ -1,0 +1,203 @@
+import { useState } from "react"
+import { useNavigate } from "react-router-dom"
+import { Trophy, Users, Calendar, ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react"
+import Navbar from "@/components/Navbar"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import TournamentDetailDialog from "@/components/TournamentDetailDialog"
+
+// ── Données mock (à remplacer par appel API) ──────────────────────────────────
+const MOCK_TOURNAMENTS = [
+  { id: 1,  nom: "Rift Cup #1",      status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-01-10T18:00", end_time: "2025-01-10T22:00", cashprize: 200 },
+  { id: 2,  nom: "Winter Clash",     status: "ONGOING",   max_teams: 16, teams: 12, format_serie: "BO1", start_time: "2025-03-15T14:00", end_time: "2025-03-15T20:00", cashprize: null },
+  { id: 3,  nom: "Hextech Open",     status: "ONGOING",   max_teams: 8,  teams: 6,  format_serie: "BO1", start_time: "2025-03-20T16:00", end_time: "2025-03-20T21:00", cashprize: 500 },
+  { id: 4,  nom: "Gold Series S1",   status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-02-01T15:00", end_time: "2025-02-01T23:00", cashprize: 1000 },
+  { id: 5,  nom: "Rift Cup #2",      status: "DRAFT",     max_teams: 8,  teams: 2,  format_serie: "BO1", start_time: "2025-05-01T18:00", end_time: "2025-05-01T22:00", cashprize: null },
+  { id: 6,  nom: "Iron Gauntlet",    status: "COMPLETED", max_teams: 4,  teams: 4,  format_serie: "BO1", start_time: "2025-01-25T19:00", end_time: "2025-01-25T21:00", cashprize: null },
+  { id: 7,  nom: "Challenger Cup",   status: "ONGOING",   max_teams: 16, teams: 10, format_serie: "BO1", start_time: "2025-03-22T13:00", end_time: "2025-03-22T20:00", cashprize: 750 },
+  { id: 8,  nom: "Diamond Rush",     status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-02-14T17:00", end_time: "2025-02-14T22:00", cashprize: 300 },
+  { id: 9,  nom: "Platinum Open",    status: "DRAFT",     max_teams: 16, teams: 0,  format_serie: "BO1", start_time: "2025-06-01T14:00", end_time: "2025-06-01T21:00", cashprize: 500 },
+  { id: 10, nom: "Bronze Clash",     status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-01-05T18:00", end_time: "2025-01-05T22:00", cashprize: null },
+  { id: 11, nom: "Silver Series",    status: "ONGOING",   max_teams: 8,  teams: 5,  format_serie: "BO1", start_time: "2025-03-18T15:00", end_time: "2025-03-18T21:00", cashprize: 200 },
+  { id: 12, nom: "Masters Invit.",   status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-03-01T12:00", end_time: "2025-03-01T22:00", cashprize: 2000 },
+]
+
+const PAGE_SIZE = 6
+
+const STATUS_CONFIG = {
+  ONGOING:   { label: "En cours",  variant: "teal" },
+  COMPLETED: { label: "Terminé",   variant: "neutral" },
+  DRAFT:     { label: "À venir",   variant: "warning" },
+}
+
+const FILTERS = [
+  { key: "ALL",       label: "Tous" },
+  { key: "ONGOING",   label: "En cours" },
+  { key: "COMPLETED", label: "Terminé" },
+  { key: "DRAFT",     label: "À venir" },
+]
+
+function formatDate(iso) {
+  return new Date(iso).toLocaleDateString("fr-FR", {
+    day: "2-digit", month: "short", year: "numeric",
+  })
+}
+
+function TournamentCard({ tournament, onSelect }) {
+  const { label, variant } = STATUS_CONFIG[tournament.status] ?? STATUS_CONFIG.DRAFT
+
+  return (
+    <div onClick={() => onSelect(tournament)} className="bg-card border border-border rounded-xl p-5 flex flex-col gap-4 hover:border-gold/40 transition-colors cursor-pointer">
+      {/* En-tête */}
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-white font-semibold text-base leading-snug">{tournament.nom}</h3>
+        <Badge variant={variant} className="shrink-0">{label}</Badge>
+      </div>
+
+      {/* Infos */}
+      <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+        <div className="flex items-center gap-2">
+          <Users className="size-4 shrink-0 text-text-dim" />
+          <span>{tournament.teams} / {tournament.max_teams} équipes</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Calendar className="size-4 shrink-0 text-text-dim" />
+          <span>{formatDate(tournament.start_time)}</span>
+        </div>
+        {tournament.cashprize && (
+          <div className="flex items-center gap-2">
+            <Trophy className="size-4 shrink-0 text-gold" />
+            <span className="text-gold font-medium">{tournament.cashprize} €</span>
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between pt-2 border-t border-border mt-auto">
+        <span className="text-xs text-text-dim uppercase tracking-wide">{tournament.format_serie}</span>
+        <span className="text-xs text-gold">Voir le tournoi →</span>
+      </div>
+    </div>
+  )
+}
+
+export default function TournamentsPage() {
+  const navigate = useNavigate()
+  const [activeFilter, setActiveFilter] = useState("ALL")
+  const [page, setPage] = useState(1)
+  const [selectedTournament, setSelectedTournament] = useState(null)
+
+  const filtered = activeFilter === "ALL"
+    ? MOCK_TOURNAMENTS
+    : MOCK_TOURNAMENTS.filter((t) => t.status === activeFilter)
+
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+  function handleFilter(key) {
+    setActiveFilter(key)
+    setPage(1)
+  }
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      <Navbar />
+
+      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10">
+        {/* Titre */}
+        <div className="mb-8">
+          <button
+            onClick={() => navigate("/")}
+            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-white transition-colors mb-4"
+          >
+            <ArrowLeft className="size-4" />
+            Retour à l'accueil
+          </button>
+          <h1 className="text-3xl font-bold text-white mb-1">Mes tournois</h1>
+          <p className="text-muted-foreground text-sm">
+            {filtered.length} tournoi{filtered.length > 1 ? "s" : ""}
+            {activeFilter !== "ALL" ? ` · ${STATUS_CONFIG[activeFilter]?.label}` : ""}
+          </p>
+        </div>
+
+        {/* Filtres */}
+        <div className="flex items-center gap-2 mb-8">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              onClick={() => handleFilter(f.key)}
+              className={[
+                "px-4 py-1.5 rounded-full text-sm font-medium transition-colors border",
+                activeFilter === f.key
+                  ? "bg-gold text-background border-gold"
+                  : "bg-transparent text-muted-foreground border-border hover:border-text-dim hover:text-white",
+              ].join(" ")}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Grille */}
+        {paginated.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {paginated.map((t) => (
+              <TournamentCard key={t.id} tournament={t} onSelect={setSelectedTournament} />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <Trophy className="size-12 text-text-dim mb-4" />
+            <p className="text-muted-foreground">Aucun tournoi dans cette catégorie.</p>
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-3 mt-10">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setPage((p) => p - 1)}
+              disabled={page === 1}
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+
+            <div className="flex items-center gap-1">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setPage(p)}
+                  className={[
+                    "w-8 h-8 rounded-md text-sm font-medium transition-colors",
+                    p === page
+                      ? "bg-gold text-background"
+                      : "text-muted-foreground hover:text-white hover:bg-surface-2",
+                  ].join(" ")}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page === totalPages}
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+          </div>
+        )}
+      </main>
+
+      <TournamentDetailDialog
+        tournament={selectedTournament}
+        open={!!selectedTournament}
+        onOpenChange={(open) => { if (!open) setSelectedTournament(null) }}
+      />
+    </div>
+  )
+}

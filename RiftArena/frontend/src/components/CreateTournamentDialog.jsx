@@ -105,7 +105,7 @@ export default function CreateTournamentDialog({ open, onOpenChange }) {
                   Créer un tournoi
                 </Dialog.Title>
                 <Dialog.Description className="text-sm text-muted-foreground mt-0.5">
-                  Le tournoi sera créé avec le statut <span className="text-gold">DRAFT</span>.
+                  Le tournoi sera créé avec le statut <span className="text-gold">À venir</span>.
                 </Dialog.Description>
               </div>
               <Dialog.Close
