@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -24,7 +24,9 @@ const schema = z.object({
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
+  const redirectTo = location.state?.from ?? "/"
   const [serverError, setServerError] = useState(
     searchParams.get("error") ? "Erreur de connexion Google. Réessaie." : null
   )
@@ -39,7 +41,7 @@ export default function LoginPage() {
     setServerError(null)
     try {
       await login(data)
-      navigate("/", { replace: true })
+      navigate(redirectTo, { replace: true })
     } catch (err) {
       setServerError(err.message)
     }

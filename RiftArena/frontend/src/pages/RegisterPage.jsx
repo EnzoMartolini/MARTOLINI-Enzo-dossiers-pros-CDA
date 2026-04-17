@@ -13,6 +13,11 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000"
 
 const schema = z
   .object({
+    username: z
+      .string()
+      .min(3, "Minimum 3 caractères")
+      .max(30, "Maximum 30 caractères")
+      .regex(/^[a-zA-Z0-9_]+$/, "Alphanumérique et _ uniquement"),
     firstName: z
       .string()
       .min(2, "Minimum 2 caractères")
@@ -132,6 +137,23 @@ export default function RegisterPage() {
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+
+          {/* Username */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm text-foreground" htmlFor="username">
+              Nom d'utilisateur
+            </label>
+            <Input
+              id="username"
+              placeholder="invocateur_42"
+              aria-invalid={!!errors.username}
+              {...register("username")}
+            />
+            {errors.username && (
+              <p className="text-xs text-danger">{errors.username.message}</p>
+            )}
+            <p className="text-xs text-text-dim">3–30 caractères, lettres, chiffres et _ uniquement</p>
+          </div>
 
           {/* Prénom + Nom */}
           <div className="grid grid-cols-2 gap-3">
