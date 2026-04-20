@@ -27,8 +27,8 @@ export default function Navbar() {
         <Link to="/tournois" className="text-sm text-foreground hover:text-white transition-colors">
           Tournois
         </Link>
-        <Link to="/classement" className="text-sm text-foreground hover:text-white transition-colors">
-          Classement
+        <Link to="/equipes" className="text-sm text-foreground hover:text-white transition-colors">
+          Équipes
         </Link>
         <Link to="/joueurs" className="text-sm text-foreground hover:text-white transition-colors">
           Joueurs

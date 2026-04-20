@@ -2,12 +2,13 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   User, Users, Trophy, LogOut,
-  Mail, Calendar, Shield, Star, ChevronRight,
+  Mail, Calendar, Shield, ChevronRight,
+  Check, X, Clock, Eye, EyeOff,
 } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Badge } from "@/components/ui/badge"
 import TournamentDetailDialog from "@/components/TournamentDetailDialog"
-import { MOCK_USER, MOCK_TEAM } from "@/data/mockProfile"
+import { MOCK_USER, MOCK_TEAM, MOCK_MY_REQUESTS } from "@/data/mockProfile"
 import { useAuth } from "@/contexts/AuthContext"
 
 // ── Mock tournaments (reprend les mêmes données) ──────────────────────────────
@@ -171,11 +172,59 @@ function EquipeTab() {
   const starters    = MOCK_TEAM.players.filter((p) => !p.isSubstitute)
   const substitutes = MOCK_TEAM.players.filter((p) => p.isSubstitute)
 
+  // Toggle visibilité (mock local)
+  const [isVisible, setIsVisible]         = useState(MOCK_TEAM.isLookingForPlayers)
+  // Demandes reçues (mock local — capitaine peut accepter/rejeter)
+  const [requests, setRequests]           = useState(MOCK_TEAM.pendingRequests)
+  // Demandes envoyées par l'utilisateur
+  const [myRequests, setMyRequests]       = useState(MOCK_MY_REQUESTS)
+
+  function handleAccept(id) {
+    setRequests((prev) => prev.filter((r) => r.id !== id))
+    // TODO: PATCH /api/teams/:id/requests/:requestId { status: "ACCEPTED" }
+  }
+
+  function handleReject(id) {
+    setRequests((prev) => prev.filter((r) => r.id !== id))
+    // TODO: PATCH /api/teams/:id/requests/:requestId { status: "REJECTED" }
+  }
+
+  function handleCancelMyRequest(id) {
+    setMyRequests((prev) => prev.filter((r) => r.id !== id))
+    // TODO: DELETE /api/teams/requests/:requestId
+  }
+
+  function formatDate(iso) {
+    return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
+  }
+
   return (
     <div className="max-w-xl flex flex-col gap-6">
-      <div>
-        <h2 className="text-xl font-bold text-white mb-1">Mon équipe</h2>
-        <p className="text-sm text-muted-foreground">Composition de <span className="text-gold font-semibold">{MOCK_TEAM.name}</span> [{MOCK_TEAM.tag}]</p>
+      {/* Header équipe */}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold text-white mb-1">Mon équipe</h2>
+          <p className="text-sm text-muted-foreground">
+            Composition de <span className="text-gold font-semibold">{MOCK_TEAM.name}</span> [{MOCK_TEAM.tag}]
+          </p>
+        </div>
+
+        {/* Toggle visibilité — capitaine uniquement */}
+        {MOCK_TEAM.isCaptain && (
+          <button
+            onClick={() => setIsVisible((v) => !v)}
+            className={[
+              "flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors shrink-0",
+              isVisible
+                ? "border-success/40 bg-success/10 text-success hover:bg-success/20"
+                : "border-border bg-surface-2 text-text-dim hover:border-text-dim hover:text-white",
+            ].join(" ")}
+            title={isVisible ? "Masquer l'équipe de la liste publique" : "Afficher l'équipe dans la liste publique"}
+          >
+            {isVisible ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+            {isVisible ? "Visible" : "Masquée"}
+          </button>
+        )}
       </div>
 
       {/* Titulaires */}
@@ -192,6 +241,9 @@ function EquipeTab() {
                   <p className={["text-sm font-semibold", player.username === MOCK_USER.username ? "text-gold" : "text-white"].join(" ")}>
                     @{player.username}
                     {player.username === MOCK_USER.username && <span className="ml-2 text-xs text-text-dim font-normal">(toi)</span>}
+                    {player.username === MOCK_TEAM.captain && player.username !== MOCK_USER.username && (
+                      <span className="ml-2 text-xs text-gold font-normal">capitaine</span>
+                    )}
                   </p>
                 </div>
               </div>
@@ -220,6 +272,115 @@ function EquipeTab() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Demandes reçues — capitaine uniquement (RG-014) */}
+      {MOCK_TEAM.isCaptain && (
+        <div>
+          <h3 className="text-xs font-semibold text-text-dim uppercase tracking-wide mb-3">
+            Demandes reçues
+            {requests.length > 0 && (
+              <span className="ml-2 inline-flex items-center justify-center w-4 h-4 rounded-full bg-gold text-background text-[10px] font-bold">
+                {requests.length}
+              </span>
+            )}
+          </h3>
+
+          {requests.length === 0 ? (
+            <div className="bg-card border border-border rounded-xl px-5 py-4 text-sm text-text-dim">
+              Aucune demande en attente.
+            </div>
+          ) : (
+            <div className="flex flex-col divide-y divide-border bg-card border border-border rounded-xl overflow-hidden">
+              {requests.map((req) => (
+                <div key={req.id} className="flex items-center justify-between px-5 py-3.5 gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-surface-2 flex items-center justify-center shrink-0">
+                      <User className="size-4 text-text-dim" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm text-white font-semibold truncate">@{req.username}</p>
+                      <p className="text-xs text-text-dim">
+                        Poste : <span className={ROLE_COLORS[req.role] ?? "text-foreground"}>{req.role}</span>
+                        <span className="mx-1.5 opacity-40">·</span>
+                        {formatDate(req.requestedAt)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => handleReject(req.id)}
+                      className="p-1.5 rounded-md text-danger hover:bg-danger/10 transition-colors"
+                      title="Rejeter"
+                    >
+                      <X className="size-4" />
+                    </button>
+                    <button
+                      onClick={() => handleAccept(req.id)}
+                      className="p-1.5 rounded-md text-success hover:bg-success/10 transition-colors"
+                      title="Accepter"
+                    >
+                      <Check className="size-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Mes demandes envoyées — joueurs sans capitanat */}
+      {!MOCK_TEAM.isCaptain && (
+        <div>
+          <h3 className="text-xs font-semibold text-text-dim uppercase tracking-wide mb-3">Mes demandes envoyées</h3>
+
+          {myRequests.length === 0 ? (
+            <div className="bg-card border border-border rounded-xl px-5 py-4 text-sm text-text-dim">
+              Aucune demande envoyée.
+            </div>
+          ) : (
+            <div className="flex flex-col divide-y divide-border bg-card border border-border rounded-xl overflow-hidden">
+              {myRequests.map((req) => (
+                <div key={req.id} className="flex items-center justify-between px-5 py-3.5 gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm text-white font-semibold truncate">{req.teamName} <span className="text-text-dim font-normal">[{req.teamTag}]</span></p>
+                    <p className="text-xs text-text-dim">
+                      Poste : <span className={ROLE_COLORS[req.role] ?? "text-foreground"}>{req.role}</span>
+                      <span className="mx-1.5 opacity-40">·</span>
+                      {formatDate(req.requestedAt)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    {req.status === "PENDING" && (
+                      <>
+                        <span className="flex items-center gap-1 text-xs text-warning">
+                          <Clock className="size-3" /> En attente
+                        </span>
+                        <button
+                          onClick={() => handleCancelMyRequest(req.id)}
+                          className="text-xs text-danger hover:text-danger/80 transition-colors"
+                        >
+                          Annuler
+                        </button>
+                      </>
+                    )}
+                    {req.status === "ACCEPTED" && (
+                      <span className="flex items-center gap-1 text-xs text-success">
+                        <Check className="size-3" /> Accepté
+                      </span>
+                    )}
+                    {req.status === "REJECTED" && (
+                      <span className="flex items-center gap-1 text-xs text-danger">
+                        <X className="size-3" /> Rejeté
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

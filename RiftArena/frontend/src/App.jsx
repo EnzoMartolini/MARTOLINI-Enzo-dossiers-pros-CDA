@@ -7,6 +7,7 @@ import OAuthCallbackPage from "@/pages/OAuthCallbackPage"
 import HomePage from "@/pages/HomePage"
 import TournamentsPage from "@/pages/TournamentsPage"
 import ProfilePage from "@/pages/ProfilePage"
+import TeamsPage from "@/pages/TeamsPage"
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
         <Route path="/tournois" element={<TournamentsPage />} />
         {/* TODO: remettre ProtectedRoute quand le back est prêt */}
         <Route path="/profil" element={<ProfilePage />} />
+        <Route path="/equipes" element={<TeamsPage />} />
 
         {/* Auth publiques */}
         <Route path="/login" element={<LoginPage />} />
