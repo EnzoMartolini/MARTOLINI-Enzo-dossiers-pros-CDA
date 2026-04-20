@@ -8,6 +8,7 @@ import HomePage from "@/pages/HomePage"
 import TournamentsPage from "@/pages/TournamentsPage"
 import ProfilePage from "@/pages/ProfilePage"
 import TeamsPage from "@/pages/TeamsPage"
+import DraftPage from "@/pages/DraftPage"
 
 export default function App() {
   return (
@@ -24,6 +25,9 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
+
+        {/* Draft */}
+        <Route path="/draft" element={<DraftPage />} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />

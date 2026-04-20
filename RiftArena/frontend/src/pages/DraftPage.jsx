@@ -1,0 +1,476 @@
+/**
+ * DraftPage — Phase de draft style League of Legends
+ *
+ * WEBSOCKET TODO (quand le backend sera prêt) :
+ *   import { io } from 'socket.io-client'
+ *   const socket = io(BACKEND_URL)
+ *   // Remplacer dispatchAction() par :
+ *   socket.emit('draft:action', { matchId, step, champion })
+ *   // Écouter les mises à jour :
+ *   socket.on('draft:update', (serverState) => syncState(serverState))
+ */
+
+import { useState, useEffect, useCallback } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
+import { ArrowLeft, Search } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import RoleIcon from "@/components/ui/RoleIcon"
+
+// ── DDragon ───────────────────────────────────────────────────────────────────
+const DDR = "https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion"
+const champImg = (name) => `${DDR}/${name}.png`
+
+// ── Champions disponibles (clés DDragon exactes) ──────────────────────────────
+const ALL_CHAMPIONS = [
+  "Aatrox","Ahri","Akali","Akshan","Alistar","Amumu","Anivia","Annie",
+  "Aphelios","Ashe","Azir","Bard","Blitzcrank","Brand","Braum","Caitlyn",
+  "Camille","Cassiopeia","Darius","Diana","Draven","Ekko","Elise","Ezreal",
+  "Fiora","Fizz","Garen","Gnar","Gragas","Graves","Hecarim","Irelia",
+  "Janna","Jax","Jayce","Jhin","Jinx","Karma","Katarina","Kayle",
+  "Khazix","Kindred","Leblanc","LeeSin","Leona","Lucian","Lulu","Lux",
+  "Malphite","Nautilus","Nidalee","Nunu","Orianna","Pantheon","Pyke",
+  "Qiyana","Rakan","Renekton","Rengar","Riven","Samira","Sejuani","Senna",
+  "Seraphine","Sion","Sivir","Sona","Soraka","Syndra","Thresh","Tristana",
+  "Tryndamere","Vayne","Veigar","Vi","Viktor","Volibear","Warwick",
+  "Xayah","Yasuo","Yone","Zed","Ziggs","Zilean","Zoe","Zyra",
+]
+const CHAMPIONS = [...new Set(ALL_CHAMPIONS)]
+
+// ── Champions par rôle ────────────────────────────────────────────────────────
+const CHAMPIONS_BY_ROLE = {
+  Top:     ["Aatrox","Camille","Darius","Fiora","Garen","Gnar","Irelia","Jax","Jayce","Malphite","Renekton","Riven","Sion","Tryndamere","Volibear"],
+  Jungle:  ["Amumu","Ekko","Elise","Gragas","Graves","Hecarim","Khazix","Kindred","LeeSin","Nidalee","Nunu","Rengar","Sejuani","Vi","Warwick"],
+  Mid:     ["Ahri","Akali","Akshan","Anivia","Annie","Azir","Cassiopeia","Diana","Fizz","Katarina","Leblanc","Lux","Orianna","Qiyana","Syndra","Viktor","Yasuo","Yone","Zed","Ziggs","Zilean","Zoe"],
+  ADC:     ["Aphelios","Ashe","Caitlyn","Draven","Ezreal","Jhin","Jinx","Lucian","Samira","Sivir","Tristana","Vayne","Xayah"],
+  Support: ["Alistar","Bard","Blitzcrank","Brand","Braum","Janna","Karma","Leona","Lulu","Nautilus","Pantheon","Pyke","Rakan","Senna","Seraphine","Sona","Soraka","Thresh","Zyra"],
+}
+
+// ── Séquence officielle LoL (20 actions) ─────────────────────────────────────
+const DRAFT_SEQUENCE = [
+  // Phase 1 — Bans (6)
+  { team: "blue", action: "ban"  },
+  { team: "red",  action: "ban"  },
+  { team: "blue", action: "ban"  },
+  { team: "red",  action: "ban"  },
+  { team: "blue", action: "ban"  },
+  { team: "red",  action: "ban"  },
+  // Phase 1 — Picks (6)
+  { team: "blue", action: "pick" },
+  { team: "red",  action: "pick" },
+  { team: "red",  action: "pick" },
+  { team: "blue", action: "pick" },
+  { team: "blue", action: "pick" },
+  { team: "red",  action: "pick" },
+  // Phase 2 — Bans (4)
+  { team: "blue", action: "ban"  },
+  { team: "red",  action: "ban"  },
+  { team: "blue", action: "ban"  },
+  { team: "red",  action: "ban"  },
+  // Phase 2 — Picks (4)
+  { team: "red",  action: "pick" },
+  { team: "blue", action: "pick" },
+  { team: "blue", action: "pick" },
+  { team: "red",  action: "pick" },
+]
+
+const PICK_ROLES = ["Top", "Jungle", "Mid", "ADC", "Support"]
+
+function getPhaseLabel(step) {
+  if (step >= 16) return "Phase 2 — Picks"
+  if (step >= 12) return "Phase 2 — Bans"
+  if (step >= 6)  return "Phase 1 — Picks"
+  return "Phase 1 — Bans"
+}
+
+// ── BanSlot ───────────────────────────────────────────────────────────────────
+function BanSlot({ champion, isActive, team }) {
+  const activeRing = team === "blue" ? "ring-2 ring-blue-400 animate-pulse" : "ring-2 ring-red-400 animate-pulse"
+  const border     = team === "blue" ? "border-blue-500/40" : "border-red-500/40"
+
+  return (
+    <div
+      className={["w-10 h-10 rounded shrink-0 overflow-hidden", isActive ? activeRing : ""].join(" ")}
+    >
+      {champion ? (
+        <img
+          src={champImg(champion)}
+          alt={champion}
+          className="w-full h-full object-cover grayscale opacity-50"
+        />
+      ) : (
+        <div className={["w-full h-full border-2 bg-surface-2 rounded", border].join(" ")} />
+      )}
+    </div>
+  )
+}
+
+// ── PickSlot ──────────────────────────────────────────────────────────────────
+function PickSlot({ champion, role, playerName, isActive, team }) {
+  const isBlue     = team === "blue"
+  const activeRing = isBlue ? "ring-2 ring-blue-400/70 animate-pulse" : "ring-2 ring-red-400/70 animate-pulse"
+  const bg         = isBlue ? "bg-blue-950/30" : "bg-red-950/30"
+  const border     = isBlue ? "border-blue-500/20" : "border-red-500/20"
+
+  return (
+    <div className={[
+      "flex items-center gap-2 px-2.5 py-2 rounded-lg border transition-all",
+      bg, border,
+      isActive ? activeRing : "",
+    ].join(" ")}>
+      {isBlue ? (
+        <>
+          {/* Icône champion ou placeholder rôle */}
+          <div className="w-10 h-10 rounded overflow-hidden shrink-0 bg-surface-2 flex items-center justify-center">
+            {champion
+              ? <img src={champImg(champion)} alt={champion} className="w-full h-full object-cover" />
+              : <RoleIcon role={role} className="w-5 h-5 opacity-40" />
+            }
+          </div>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex items-center gap-1">
+              <RoleIcon role={role} className="w-3 h-3 opacity-60" />
+              <span className="text-[10px] text-text-dim font-medium">{role}</span>
+            </div>
+            <span className="text-xs text-white font-semibold truncate">
+              {champion ?? playerName ?? "—"}
+            </span>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex flex-col gap-0.5 min-w-0 flex-1 items-end">
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] text-text-dim font-medium">{role}</span>
+              <RoleIcon role={role} className="w-3 h-3 opacity-60" />
+            </div>
+            <span className="text-xs text-white font-semibold truncate">
+              {champion ?? playerName ?? "—"}
+            </span>
+          </div>
+          <div className="w-10 h-10 rounded overflow-hidden shrink-0 bg-surface-2 flex items-center justify-center">
+            {champion
+              ? <img src={champImg(champion)} alt={champion} className="w-full h-full object-cover" />
+              : <RoleIcon role={role} className="w-5 h-5 opacity-40" />
+            }
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+// ── TeamPanel ─────────────────────────────────────────────────────────────────
+function TeamPanel({ team, name, tag, bans, picks, players, activeBanIdx, activePickIdx }) {
+  const isBlue  = team === "blue"
+  const accent  = isBlue ? "text-blue-400" : "text-red-400"
+  const border  = isBlue ? "border-blue-500/20" : "border-red-500/20"
+  const bg      = isBlue ? "bg-blue-950/15" : "bg-red-950/15"
+
+  // Joueurs triés par rôle (Top → Jungle → Mid → ADC → Support)
+  const getPlayer = (roleIndex) => players?.[roleIndex]?.username ?? null
+
+  return (
+    <div className={["flex flex-col gap-3 p-3 rounded-xl border h-full", bg, border].join(" ")}>
+      {/* Header équipe */}
+      <div className="text-center">
+        <p className={["text-base font-bold truncate", accent].join(" ")}>{name}</p>
+        <p className="text-[10px] text-text-dim">[{tag}] · {isBlue ? "Côté Bleu" : "Côté Rouge"}</p>
+      </div>
+
+      {/* Bans */}
+      <div>
+        <p className="text-[10px] text-text-dim uppercase tracking-wide mb-1.5">Bans</p>
+        <div className={["flex gap-1", isBlue ? "" : "justify-end"].join(" ")}>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <BanSlot
+              key={i}
+              champion={bans[i] ?? null}
+              isActive={activeBanIdx === i}
+              team={team}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Picks */}
+      <div className="flex flex-col gap-1.5 flex-1">
+        <p className="text-[10px] text-text-dim uppercase tracking-wide mb-0.5">Picks</p>
+        {PICK_ROLES.map((role, i) => (
+          <PickSlot
+            key={role}
+            champion={picks[i] ?? null}
+            role={role}
+            playerName={getPlayer(i)}
+            isActive={activePickIdx === i}
+            team={team}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ── ChampionCard ──────────────────────────────────────────────────────────────
+function ChampionCard({ name, used, selected, onClick }) {
+  return (
+    <button
+      onClick={() => !used && onClick(name)}
+      disabled={used}
+      className={[
+        "flex flex-col items-center gap-1 p-1 rounded-lg transition-all focus:outline-none",
+        used     ? "opacity-25 cursor-not-allowed grayscale"
+          : selected ? "ring-2 ring-gold bg-gold/10 scale-105"
+          : "hover:ring-2 hover:ring-gold/50 hover:bg-surface-2 hover:scale-105",
+      ].join(" ")}
+    >
+      <img
+        src={champImg(name)}
+        alt={name}
+        className="w-14 h-14 rounded object-cover"
+        draggable={false}
+      />
+      <span className="text-[10px] text-text-dim leading-tight text-center w-full truncate px-0.5">
+        {name}
+      </span>
+    </button>
+  )
+}
+
+// ── DraftPage ─────────────────────────────────────────────────────────────────
+export default function DraftPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { match, blueTeam, redTeam, tournamentId } = location.state ?? {}
+
+  const [step, setStep]           = useState(0)
+  const [blueBans, setBlueBans]   = useState([])
+  const [redBans, setRedBans]     = useState([])
+  const [bluePicks, setBluePicks] = useState([])
+  const [redPicks, setRedPicks]   = useState([])
+  const [pending, setPending]     = useState(null)
+  const [timer, setTimer]         = useState(30)
+  const [search, setSearch]       = useState("")
+  const [roleFilter, setRoleFilter] = useState("ALL")
+
+  const isDone  = step >= DRAFT_SEQUENCE.length
+  const current = isDone ? null : DRAFT_SEQUENCE[step]
+
+  const usedSet = new Set([...blueBans, ...redBans, ...bluePicks, ...redPicks])
+
+  const activeBlueBanIdx  = current?.team === "blue" && current?.action === "ban"  ? blueBans.length  : -1
+  const activeRedBanIdx   = current?.team === "red"  && current?.action === "ban"  ? redBans.length   : -1
+  const activeBluePickIdx = current?.team === "blue" && current?.action === "pick" ? bluePicks.length : -1
+  const activeRedPickIdx  = current?.team === "red"  && current?.action === "pick" ? redPicks.length  : -1
+
+  // Timer
+  useEffect(() => {
+    if (isDone) return
+    setTimer(30)
+    const interval = setInterval(() => setTimer((t) => Math.max(0, t - 1)), 1000)
+    return () => clearInterval(interval)
+  }, [step, isDone])
+
+  // TODO WebSocket : remplacer par socket.emit('draft:action', { step, champion })
+  const dispatchAction = useCallback((champion) => {
+    if (!current || !champion) return
+    const { team, action } = current
+    if (action === "ban") {
+      if (team === "blue") setBlueBans((p) => [...p, champion])
+      else                 setRedBans((p)  => [...p, champion])
+    } else {
+      if (team === "blue") setBluePicks((p) => [...p, champion])
+      else                 setRedPicks((p)  => [...p, champion])
+    }
+    setPending(null)
+    setStep((s) => s + 1)
+  }, [current])
+
+  // Champions filtrés selon recherche + rôle
+  const visibleChampions = CHAMPIONS.filter((c) => {
+    const matchSearch = c.toLowerCase().includes(search.toLowerCase())
+    const matchRole   = roleFilter === "ALL" || (CHAMPIONS_BY_ROLE[roleFilter] ?? []).includes(c)
+    return matchSearch && matchRole
+  })
+
+  if (!match || !blueTeam || !redTeam) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-muted-foreground mb-4">Aucun match sélectionné.</p>
+          <Button onClick={() => navigate("/tournois", { state: { openTournamentId: tournamentId } })}>Retour</Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col select-none overflow-hidden">
+      {/* ── Header ── */}
+      <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-surface shrink-0">
+        <button
+          onClick={() => navigate("/tournois", { state: { openTournamentId: tournamentId } })}
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-white transition-colors"
+        >
+          <ArrowLeft className="size-4" />
+          Retour au bracket
+        </button>
+
+        <div className="flex flex-col items-center">
+          <span className="text-xs text-text-dim uppercase tracking-widest font-semibold">
+            {isDone ? "Draft terminée" : getPhaseLabel(step)}
+          </span>
+          {!isDone && current && (
+            <span className={["text-sm font-bold", current.team === "blue" ? "text-blue-400" : "text-red-400"].join(" ")}>
+              {current.team === "blue" ? blueTeam.name : redTeam.name}
+              {" — "}{current.action === "ban" ? "Ban" : "Pick"}
+            </span>
+          )}
+          {isDone && <span className="text-sm font-bold text-gold">Draft terminée !</span>}
+        </div>
+
+        {/* Timer */}
+        <div className={[
+          "w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold text-sm",
+          timer <= 5  ? "border-danger text-danger"
+            : timer <= 10 ? "border-warning text-warning"
+            : "border-border text-white",
+        ].join(" ")}>
+          {isDone ? "✓" : timer}
+        </div>
+      </div>
+
+      {/* ── Corps ── */}
+      <div className="flex flex-1 gap-3 p-3 min-h-0">
+
+        {/* Côté Bleu */}
+        <div className="w-64 shrink-0">
+          <TeamPanel
+            team="blue"
+            name={blueTeam.name}
+            tag={blueTeam.tag}
+            bans={blueBans}
+            picks={bluePicks}
+            players={blueTeam.players ?? []}
+            activeBanIdx={activeBlueBanIdx}
+            activePickIdx={activeBluePickIdx}
+          />
+        </div>
+
+        {/* ── Centre ── */}
+        <div className="flex-1 flex flex-col gap-2 min-w-0">
+
+          {/* Aperçu champion sélectionné + bouton confirmer */}
+          <div className={[
+            "flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border shrink-0 transition-all",
+            pending
+              ? current?.action === "ban" ? "border-danger/40 bg-danger/5" : "border-gold/40 bg-gold/5"
+              : "border-border bg-surface",
+          ].join(" ")}>
+            <div className="flex items-center gap-3">
+              {pending ? (
+                <>
+                  <img src={champImg(pending)} alt={pending} className="w-10 h-10 rounded object-cover" />
+                  <div>
+                    <p className="text-white font-bold text-sm">{pending}</p>
+                    <p className={["text-xs font-medium", current?.action === "ban" ? "text-danger" : "text-gold"].join(" ")}>
+                      {current?.action === "ban" ? "Sera banni" : "Sera pick"}
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <p className="text-text-dim text-sm">
+                  {isDone ? "La draft est terminée." : "Sélectionne un champion…"}
+                </p>
+              )}
+            </div>
+            {pending && !isDone && (
+              <Button
+                size="sm"
+                onClick={() => dispatchAction(pending)}
+                className={current?.action === "ban" ? "bg-danger hover:bg-danger/80 border-0 text-white" : ""}
+              >
+                {current?.action === "ban" ? "Confirmer le ban" : "Confirmer le pick"}
+              </Button>
+            )}
+            {isDone && (
+              <Button size="sm" onClick={() => navigate("/tournois", { state: { openTournamentId: tournamentId } })}>Retour au bracket</Button>
+            )}
+          </div>
+
+          {/* Filtres par rôle + recherche */}
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              onClick={() => setRoleFilter("ALL")}
+              className={[
+                "px-3 py-1 rounded-full text-xs font-medium border transition-colors",
+                roleFilter === "ALL"
+                  ? "bg-gold text-background border-gold"
+                  : "border-border text-muted-foreground hover:text-white hover:border-text-dim",
+              ].join(" ")}
+            >
+              Tous
+            </button>
+            {["Top","Jungle","Mid","ADC","Support"].map((role) => (
+              <button
+                key={role}
+                onClick={() => setRoleFilter(role)}
+                className={[
+                  "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors",
+                  roleFilter === role
+                    ? "bg-surface-2 text-white border-gold"
+                    : "border-border text-muted-foreground hover:text-white hover:border-text-dim",
+                ].join(" ")}
+              >
+                <RoleIcon role={role} className="w-3.5 h-3.5" />
+                {role}
+              </button>
+            ))}
+
+            <div className="relative flex-1 min-w-32">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-text-dim pointer-events-none" />
+              <Input
+                placeholder="Rechercher…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-8 h-7 text-xs"
+              />
+            </div>
+          </div>
+
+          {/* Grille de champions */}
+          <div className="flex-1 overflow-y-auto">
+            <div
+              className="grid gap-1"
+              style={{ gridTemplateColumns: "repeat(auto-fill, minmax(68px, 1fr))" }}
+            >
+              {visibleChampions.map((name) => (
+                <ChampionCard
+                  key={name}
+                  name={name}
+                  used={usedSet.has(name)}
+                  selected={pending === name}
+                  onClick={(n) => !isDone && setPending(n)}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Côté Rouge */}
+        <div className="w-64 shrink-0">
+          <TeamPanel
+            team="red"
+            name={redTeam.name}
+            tag={redTeam.tag}
+            bans={redBans}
+            picks={redPicks}
+            players={redTeam.players ?? []}
+            activeBanIdx={activeRedBanIdx}
+            activePickIdx={activeRedPickIdx}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}

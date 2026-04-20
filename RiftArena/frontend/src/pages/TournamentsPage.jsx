@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useState, useEffect } from "react"
+import { useNavigate, useLocation } from "react-router-dom"
 import { Trophy, Users, Calendar, ChevronLeft, ChevronRight, ArrowLeft, Plus } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Badge } from "@/components/ui/badge"
@@ -129,10 +129,19 @@ function TournamentCard({ tournament, onSelect }) {
 
 export default function TournamentsPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [activeFilter, setActiveFilter] = useState("ALL")
   const [page, setPage] = useState(1)
   const [selectedTournament, setSelectedTournament] = useState(null)
   const [createOpen, setCreateOpen] = useState(false)
+
+  useEffect(() => {
+    const id = location.state?.openTournamentId
+    if (id) {
+      const t = MOCK_TOURNAMENTS.find((t) => t.id === id)
+      if (t) setSelectedTournament(t)
+    }
+  }, [])
 
   const filtered = activeFilter === "ALL"
     ? MOCK_TOURNAMENTS

@@ -1,12 +1,14 @@
 import { useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { Dialog } from "@base-ui/react/dialog"
-import { X, Users, Calendar, Trophy, Sword, GitBranch, Euro, ArrowLeft, CheckCircle, Clock, XCircle, Shield, Play, Rocket } from "lucide-react"
+import { X, Users, Calendar, Trophy, Sword, GitBranch, Euro, ArrowLeft, CheckCircle, Clock, XCircle, Shield, Rocket } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import TournamentBracket from "@/components/TournamentBracket"
 import MatchDetail from "@/components/MatchDetail"
 import { generateMockBracket, generateBracketFromTeams } from "@/data/mockBracket"
 import { MOCK_TEAM, MOCK_REGISTRATIONS } from "@/data/mockProfile"
+import { MOCK_TEAMS, ROLES } from "@/data/mockTeams"
 
 export const STATUS_CONFIG = {
   OPEN:      { label: "Inscriptions ouvertes", variant: "hextech" },
@@ -213,6 +215,7 @@ const TABS = [
 ]
 
 export default function TournamentDetailDialog({ tournament, open, onOpenChange }) {
+  const navigate = useNavigate()
   const [tab, setTab]                     = useState("info")
   const [selectedMatch, setSelectedMatch] = useState(null)
   const [localStatus, setLocalStatus]     = useState(tournament?.status)
@@ -267,16 +270,41 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
     setSelectedMatch(null)
   }
 
-  function handleLaunchMatch(matchId) {
+  function handleLaunchMatch(match) {
+    // Marque le match comme démarré dans le bracket local
     setLocalBracket((prev) => ({
       ...prev,
       rounds: prev.rounds.map((round) => ({
         ...round,
         matches: round.matches.map((m) =>
-          m.id === matchId ? { ...m, started: true } : m
+          m.id === match.id ? { ...m, started: true } : m
         ),
       })),
     }))
+
+    // Cherche les joueurs dans MOCK_TEAMS et les trie par ordre de rôle
+    const findPlayers = (teamName) => {
+      const found = MOCK_TEAMS.find((t) => t.name === teamName)
+      const starters = found?.members?.filter((p) => !p.isSubstitute) ?? []
+      return [...starters].sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
+    }
+
+    navigate("/draft", {
+      state: {
+        match,
+        tournamentId: tournament.id,
+        blueTeam: {
+          name:    match.team1.name,
+          tag:     match.team1.tag ?? "BLUE",
+          players: findPlayers(match.team1.name),
+        },
+        redTeam: {
+          name:    match.team2.name,
+          tag:     match.team2.tag ?? "RED",
+          players: findPlayers(match.team2.name),
+        },
+      },
+    })
   }
 
   return (
