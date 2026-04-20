@@ -8,34 +8,37 @@ import TournamentDetailDialog from "@/components/TournamentDetailDialog"
 import CreateTournamentDialog from "@/components/CreateTournamentDialog"
 
 // ── Données mock (à remplacer par appel API) ──────────────────────────────────
-const MOCK_TOURNAMENTS = [
-  { id: 1,  nom: "Rift Cup #1",      status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-01-10T18:00", end_time: "2025-01-10T22:00", cashprize: 200 },
-  { id: 2,  nom: "Winter Clash",     status: "ONGOING",   max_teams: 16, teams: 12, format_serie: "BO1", start_time: "2025-03-15T14:00", end_time: "2025-03-15T20:00", cashprize: null },
-  { id: 3,  nom: "Hextech Open",     status: "ONGOING",   max_teams: 8,  teams: 6,  format_serie: "BO1", start_time: "2025-03-20T16:00", end_time: "2025-03-20T21:00", cashprize: 500 },
-  { id: 4,  nom: "Gold Series S1",   status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-02-01T15:00", end_time: "2025-02-01T23:00", cashprize: 1000 },
-  { id: 5,  nom: "Rift Cup #2",      status: "DRAFT",     max_teams: 8,  teams: 2,  format_serie: "BO1", start_time: "2025-05-01T18:00", end_time: "2025-05-01T22:00", cashprize: null },
-  { id: 6,  nom: "Iron Gauntlet",    status: "COMPLETED", max_teams: 4,  teams: 4,  format_serie: "BO1", start_time: "2025-01-25T19:00", end_time: "2025-01-25T21:00", cashprize: null },
-  { id: 7,  nom: "Challenger Cup",   status: "ONGOING",   max_teams: 16, teams: 10, format_serie: "BO1", start_time: "2025-03-22T13:00", end_time: "2025-03-22T20:00", cashprize: 750 },
-  { id: 8,  nom: "Diamond Rush",     status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-02-14T17:00", end_time: "2025-02-14T22:00", cashprize: 300 },
-  { id: 9,  nom: "Platinum Open",    status: "DRAFT",     max_teams: 16, teams: 0,  format_serie: "BO1", start_time: "2025-06-01T14:00", end_time: "2025-06-01T21:00", cashprize: 500 },
-  { id: 10, nom: "Bronze Clash",     status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-01-05T18:00", end_time: "2025-01-05T22:00", cashprize: null },
-  { id: 11, nom: "Silver Series",    status: "ONGOING",   max_teams: 8,  teams: 5,  format_serie: "BO1", start_time: "2025-03-18T15:00", end_time: "2025-03-18T21:00", cashprize: 200 },
-  { id: 12, nom: "Masters Invit.",   status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-03-01T12:00", end_time: "2025-03-01T22:00", cashprize: 2000 },
+export const MOCK_TOURNAMENTS = [
+  { id: 1,  nom: "Rift Cup #1",      status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-01-10T18:00", end_time: "2025-01-10T22:00", cashprize: 200,  inscription_price: 0  },
+  { id: 2,  nom: "Winter Clash",     status: "ONGOING",   max_teams: 16, teams: 12, format_serie: "BO1", start_time: "2025-03-15T14:00", end_time: "2025-03-15T20:00", cashprize: null, inscription_price: 0  },
+  { id: 3,  nom: "Hextech Open",     status: "ONGOING",   max_teams: 8,  teams: 6,  format_serie: "BO1", start_time: "2025-03-20T16:00", end_time: "2025-03-20T21:00", cashprize: 500,  inscription_price: 5  },
+  { id: 4,  nom: "Gold Series S1",   status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-02-01T15:00", end_time: "2025-02-01T23:00", cashprize: 1000, inscription_price: 10 },
+  { id: 5,  nom: "Rift Cup #2",      status: "OPEN",      max_teams: 8,  teams: 5,  format_serie: "BO1", start_time: "2025-05-01T18:00", end_time: "2025-05-01T22:00", cashprize: null, inscription_price: 0  },
+  { id: 6,  nom: "Iron Gauntlet",    status: "COMPLETED", max_teams: 4,  teams: 4,  format_serie: "BO1", start_time: "2025-01-25T19:00", end_time: "2025-01-25T21:00", cashprize: null, inscription_price: 0  },
+  { id: 7,  nom: "Challenger Cup",   status: "ONGOING",   max_teams: 16, teams: 10, format_serie: "BO1", start_time: "2025-03-22T13:00", end_time: "2025-03-22T20:00", cashprize: 750,  inscription_price: 0  },
+  { id: 8,  nom: "Diamond Rush",     status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-02-14T17:00", end_time: "2025-02-14T22:00", cashprize: 300,  inscription_price: 0  },
+  { id: 9,  nom: "Platinum Open",    status: "OPEN",      max_teams: 16, teams: 3,  format_serie: "BO1", start_time: "2025-06-01T14:00", end_time: "2025-06-01T21:00", cashprize: 500,  inscription_price: 5  },
+  { id: 10, nom: "Bronze Clash",     status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-01-05T18:00", end_time: "2025-01-05T22:00", cashprize: null, inscription_price: 0  },
+  { id: 11, nom: "Silver Series",    status: "ONGOING",   max_teams: 8,  teams: 5,  format_serie: "BO1", start_time: "2025-03-18T15:00", end_time: "2025-03-18T21:00", cashprize: 200,  inscription_price: 0  },
+  { id: 12, nom: "Masters Invit.",   status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-03-01T12:00", end_time: "2025-03-01T22:00", cashprize: 2000, inscription_price: 10 },
+  { id: 13, nom: "Spring Clash",     status: "OPEN",      max_teams: 8,  teams: 7,  format_serie: "BO1", start_time: "2025-07-10T18:00", end_time: "2025-07-10T22:00", cashprize: 300,  inscription_price: 0  },
 ]
 
 const PAGE_SIZE = 6
 
-const STATUS_CONFIG = {
-  ONGOING:   { label: "En cours",  variant: "teal" },
-  COMPLETED: { label: "Terminé",   variant: "neutral" },
-  DRAFT:     { label: "À venir",   variant: "warning" },
+export const STATUS_CONFIG = {
+  OPEN:      { label: "Inscriptions ouvertes", variant: "hextech" },
+  ONGOING:   { label: "En cours",              variant: "teal"    },
+  COMPLETED: { label: "Terminé",               variant: "neutral" },
+  DRAFT:     { label: "À venir",               variant: "warning" },
 }
 
 const FILTERS = [
-  { key: "ALL",       label: "Tous" },
-  { key: "ONGOING",   label: "En cours" },
-  { key: "COMPLETED", label: "Terminé" },
-  { key: "DRAFT",     label: "À venir" },
+  { key: "ALL",       label: "Tous"                 },
+  { key: "OPEN",      label: "Inscriptions ouvertes" },
+  { key: "ONGOING",   label: "En cours"              },
+  { key: "COMPLETED", label: "Terminé"               },
+  { key: "DRAFT",     label: "À venir"               },
 ]
 
 function formatDate(iso) {
@@ -55,12 +58,35 @@ function TournamentCard({ tournament, onSelect }) {
         <Badge variant={variant} className="shrink-0">{label}</Badge>
       </div>
 
+      {/* Places restantes */}
+      {tournament.status === "OPEN" && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-text-dim flex items-center gap-1.5">
+              <Users className="size-3.5" />
+              {tournament.teams} / {tournament.max_teams} équipes
+            </span>
+            <span className={tournament.teams >= tournament.max_teams ? "text-danger font-medium" : "text-success font-medium"}>
+              {tournament.teams >= tournament.max_teams ? "Complet" : `${tournament.max_teams - tournament.teams} place${tournament.max_teams - tournament.teams > 1 ? "s" : ""} restante${tournament.max_teams - tournament.teams > 1 ? "s" : ""}`}
+            </span>
+          </div>
+          <div className="h-1.5 bg-surface-2 rounded-full overflow-hidden">
+            <div
+              className={["h-full rounded-full transition-all", tournament.teams >= tournament.max_teams ? "bg-danger" : tournament.teams / tournament.max_teams >= 0.75 ? "bg-warning" : "bg-success"].join(" ")}
+              style={{ width: `${Math.min((tournament.teams / tournament.max_teams) * 100, 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Infos */}
       <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-        <div className="flex items-center gap-2">
-          <Users className="size-4 shrink-0 text-text-dim" />
-          <span>{tournament.teams} / {tournament.max_teams} équipes</span>
-        </div>
+        {tournament.status !== "OPEN" && (
+          <div className="flex items-center gap-2">
+            <Users className="size-4 shrink-0 text-text-dim" />
+            <span>{tournament.teams} / {tournament.max_teams} équipes</span>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <Calendar className="size-4 shrink-0 text-text-dim" />
           <span>{formatDate(tournament.start_time)}</span>

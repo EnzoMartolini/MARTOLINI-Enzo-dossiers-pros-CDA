@@ -4,27 +4,35 @@ import {
   User, Users, Trophy, LogOut,
   Mail, Calendar, Shield, ChevronRight,
   Check, X, Clock, Eye, EyeOff,
+  CheckCircle, XCircle,
 } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Badge } from "@/components/ui/badge"
 import RoleIcon from "@/components/ui/RoleIcon"
 import TournamentDetailDialog from "@/components/TournamentDetailDialog"
-import { MOCK_USER, MOCK_TEAM, MOCK_MY_REQUESTS } from "@/data/mockProfile"
+import { MOCK_USER, MOCK_TEAM, MOCK_MY_REQUESTS, MOCK_REGISTRATIONS } from "@/data/mockProfile"
 import { useAuth } from "@/contexts/AuthContext"
 
 // ── Mock tournaments (reprend les mêmes données) ──────────────────────────────
 const MY_TOURNAMENTS = [
-  { id: 1,  nom: "Rift Cup #1",    status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-01-10T18:00", end_time: "2025-01-10T22:00", cashprize: 200  },
-  { id: 2,  nom: "Winter Clash",   status: "ONGOING",   max_teams: 16, teams: 12, format_serie: "BO1", start_time: "2025-03-15T14:00", end_time: "2025-03-15T20:00", cashprize: null },
-  { id: 5,  nom: "Rift Cup #2",    status: "DRAFT",     max_teams: 8,  teams: 2,  format_serie: "BO1", start_time: "2025-05-01T18:00", end_time: "2025-05-01T22:00", cashprize: null },
-  { id: 4,  nom: "Gold Series S1", status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-02-01T15:00", end_time: "2025-02-01T23:00", cashprize: 1000 },
-  { id: 9,  nom: "Platinum Open",  status: "DRAFT",     max_teams: 16, teams: 0,  format_serie: "BO1", start_time: "2025-06-01T14:00", end_time: "2025-06-01T21:00", cashprize: 500  },
+  { id: 1,  nom: "Rift Cup #1",    status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-01-10T18:00", end_time: "2025-01-10T22:00", cashprize: 200,  inscription_price: 0 },
+  { id: 2,  nom: "Winter Clash",   status: "ONGOING",   max_teams: 16, teams: 12, format_serie: "BO1", start_time: "2025-03-15T14:00", end_time: "2025-03-15T20:00", cashprize: null, inscription_price: 0 },
+  { id: 5,  nom: "Rift Cup #2",    status: "OPEN",      max_teams: 8,  teams: 5,  format_serie: "BO1", start_time: "2025-05-01T18:00", end_time: "2025-05-01T22:00", cashprize: null, inscription_price: 0 },
+  { id: 4,  nom: "Gold Series S1", status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-02-01T15:00", end_time: "2025-02-01T23:00", cashprize: 1000, inscription_price: 0 },
+  { id: 9,  nom: "Platinum Open",  status: "OPEN",      max_teams: 16, teams: 3,  format_serie: "BO1", start_time: "2025-06-01T14:00", end_time: "2025-06-01T21:00", cashprize: 500, inscription_price: 5 },
 ]
 
 const STATUS_CONFIG = {
-  ONGOING:   { label: "En cours", variant: "teal"    },
-  COMPLETED: { label: "Terminé",  variant: "neutral" },
-  DRAFT:     { label: "À venir",  variant: "warning" },
+  OPEN:      { label: "Inscriptions ouvertes", variant: "hextech" },
+  ONGOING:   { label: "En cours",              variant: "teal"    },
+  COMPLETED: { label: "Terminé",               variant: "neutral" },
+  DRAFT:     { label: "À venir",               variant: "warning" },
+}
+
+const REGISTRATION_CONFIG = {
+  PENDING:   { label: "En attente",  icon: Clock,        color: "text-warning" },
+  CONFIRMED: { label: "Confirmée",   icon: CheckCircle,  color: "text-success" },
+  REJECTED:  { label: "Rejetée",     icon: XCircle,      color: "text-danger"  },
 }
 
 const TABS = [
@@ -443,6 +451,8 @@ function TournoisTab() {
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((t) => {
             const { label, variant } = STATUS_CONFIG[t.status] ?? STATUS_CONFIG.DRAFT
+            const reg = MOCK_REGISTRATIONS.find((r) => r.tournamentId === t.id)
+            const regCfg = reg ? REGISTRATION_CONFIG[reg.status] : null
             return (
               <div
                 key={t.id}
@@ -451,7 +461,15 @@ function TournoisTab() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="text-white font-semibold text-sm leading-snug">{t.nom}</h3>
-                  <Badge variant={variant} className="shrink-0">{label}</Badge>
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <Badge variant={variant}>{label}</Badge>
+                    {regCfg && (
+                      <span className={["flex items-center gap-1 text-xs font-medium", regCfg.color].join(" ")}>
+                        <regCfg.icon className="size-3" />
+                        {regCfg.label}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">

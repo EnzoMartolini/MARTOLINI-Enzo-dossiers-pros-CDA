@@ -36,3 +36,8 @@ export const MOCK_TEAM = {
 // Demandes envoyées par l'utilisateur vers d'autres équipes
 // (vide si l'utilisateur est capitaine / déjà dans une équipe)
 export const MOCK_MY_REQUESTS = []
+
+// Inscriptions de l'équipe aux tournois
+export const MOCK_REGISTRATIONS = [
+  { tournamentId: 5, tournamentName: "Rift Cup #2",  status: "PENDING",   registeredAt: "2025-04-15T10:00:00" },
+]

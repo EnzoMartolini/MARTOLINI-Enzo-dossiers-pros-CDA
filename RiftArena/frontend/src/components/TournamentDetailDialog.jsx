@@ -1,15 +1,18 @@
 import { useState } from "react"
 import { Dialog } from "@base-ui/react/dialog"
-import { X, Users, Calendar, Trophy, Sword, GitBranch, Euro, ArrowLeft } from "lucide-react"
+import { X, Users, Calendar, Trophy, Sword, GitBranch, Euro, ArrowLeft, CheckCircle, Clock, XCircle, Shield } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import TournamentBracket from "@/components/TournamentBracket"
 import MatchDetail from "@/components/MatchDetail"
 import { generateMockBracket } from "@/data/mockBracket"
+import { MOCK_TEAM, MOCK_REGISTRATIONS } from "@/data/mockProfile"
 
-const STATUS_CONFIG = {
-  ONGOING:   { label: "En cours", variant: "teal" },
-  COMPLETED: { label: "Terminé",  variant: "neutral" },
-  DRAFT:     { label: "À venir",  variant: "warning" },
+export const STATUS_CONFIG = {
+  OPEN:      { label: "Inscriptions ouvertes", variant: "hextech" },
+  ONGOING:   { label: "En cours",              variant: "teal"    },
+  COMPLETED: { label: "Terminé",               variant: "neutral" },
+  DRAFT:     { label: "À venir",               variant: "warning" },
 }
 
 function formatDate(iso) {
@@ -32,14 +35,136 @@ function DetailRow({ icon: Icon, label, value, valueClassName }) {
   )
 }
 
+// ── Section inscription ───────────────────────────────────────────────────────
+function RegistrationSection({ tournament, registration, onRegister, onCancel }) {
+  const [confirming, setConfirming] = useState(false)
+
+  const starterCount   = MOCK_TEAM.players.filter((p) => !p.isSubstitute).length
+  const isCaptain      = MOCK_TEAM.isCaptain                         // RG-021
+  const hasEnough      = starterCount === 5                           // RG-022
+  const isFull         = tournament.teams >= tournament.max_teams     // RG-024
+  const remaining      = tournament.max_teams - tournament.teams
+  const fillPct        = Math.min((tournament.teams / tournament.max_teams) * 100, 100)
+  const barColor       = isFull ? "bg-danger" : fillPct >= 75 ? "bg-warning" : "bg-success"
+
+  // Statut de la demande existante
+  if (registration) {
+    return (
+      <div className="mt-5 pt-5 border-t border-border flex flex-col gap-3">
+        <p className="text-sm font-semibold text-white">Inscription de {MOCK_TEAM.name}</p>
+        {registration.status === "PENDING" && (
+          <>
+            <div className="flex items-center gap-2 px-4 py-3 rounded-lg border border-warning/30 bg-warning/10">
+              <Clock className="size-4 text-warning shrink-0" />
+              <span className="text-sm text-warning">En attente de confirmation par l'organisateur</span>
+            </div>
+            <Button variant="ghost" size="sm" className="self-start text-danger hover:text-danger" onClick={onCancel}>
+              Annuler l'inscription
+            </Button>
+          </>
+        )}
+        {registration.status === "CONFIRMED" && (
+          <div className="flex items-center gap-2 px-4 py-3 rounded-lg border border-success/30 bg-success/10">
+            <CheckCircle className="size-4 text-success shrink-0" />
+            <span className="text-sm text-success">Inscription confirmée — votre équipe participe !</span>
+          </div>
+        )}
+        {registration.status === "REJECTED" && (
+          <div className="flex items-center gap-2 px-4 py-3 rounded-lg border border-danger/30 bg-danger/10">
+            <XCircle className="size-4 text-danger shrink-0" />
+            <span className="text-sm text-danger">Inscription rejetée par l'organisateur</span>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  // RG-024 : inscriptions fermées (complet ou tournoi démarré)
+  if (isFull) {
+    return (
+      <div className="mt-5 pt-5 border-t border-border">
+        <div className="flex items-center gap-2 px-4 py-3 rounded-lg border border-border bg-surface-2 text-sm text-text-dim">
+          <XCircle className="size-4 shrink-0" />
+          Inscriptions fermées — le tournoi est complet (RG-024)
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-5 pt-5 border-t border-border flex flex-col gap-4">
+      {/* Jauge places */}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-text-dim">{tournament.teams} / {tournament.max_teams} équipes inscrites</span>
+          <span className={fillPct >= 75 ? "text-warning font-medium" : "text-success font-medium"}>
+            {remaining} place{remaining > 1 ? "s" : ""} restante{remaining > 1 ? "s" : ""}
+          </span>
+        </div>
+        <div className="h-1.5 bg-surface-2 rounded-full overflow-hidden">
+          <div className={["h-full rounded-full transition-all", barColor].join(" ")} style={{ width: `${fillPct}%` }} />
+        </div>
+      </div>
+
+      {/* Blocages RG */}
+      {!isCaptain && (
+        <div className="flex items-start gap-2 px-4 py-3 rounded-lg border border-border bg-surface-2 text-sm text-text-dim">
+          <Shield className="size-4 shrink-0 mt-0.5" />
+          Seul le capitaine de l'équipe peut inscrire l'équipe (RG-021)
+        </div>
+      )}
+      {isCaptain && !hasEnough && (
+        <div className="flex items-start gap-2 px-4 py-3 rounded-lg border border-warning/30 bg-warning/10 text-sm text-warning">
+          <Users className="size-4 shrink-0 mt-0.5" />
+          Il faut exactement 5 titulaires pour s'inscrire — {MOCK_TEAM.name} en a {starterCount} (RG-022)
+        </div>
+      )}
+
+      {/* Confirmation */}
+      {isCaptain && hasEnough && !confirming && (
+        <Button onClick={() => setConfirming(true)} className="self-start">
+          Inscrire {MOCK_TEAM.name} [{MOCK_TEAM.tag}]
+        </Button>
+      )}
+
+      {isCaptain && hasEnough && confirming && (
+        <div className="flex flex-col gap-3 p-4 rounded-lg border border-gold/30 bg-gold/5">
+          <p className="text-sm text-white font-medium">
+            Confirmer l'inscription de <span className="text-gold">{MOCK_TEAM.name} [{MOCK_TEAM.tag}]</span> ?
+          </p>
+          <p className="text-xs text-text-dim">
+            L'inscription sera en attente de validation par l'organisateur (PENDING).
+          </p>
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={() => { onRegister(); setConfirming(false) }}>
+              Confirmer
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+              Annuler
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Dialog principal ──────────────────────────────────────────────────────────
 const TABS = [
   { key: "info",    label: "Informations" },
-  { key: "bracket", label: "Bracket" },
+  { key: "bracket", label: "Bracket"      },
 ]
 
 export default function TournamentDetailDialog({ tournament, open, onOpenChange }) {
-  const [tab, setTab] = useState("info")
+  const [tab, setTab]                   = useState("info")
   const [selectedMatch, setSelectedMatch] = useState(null)
+
+  // Inscription mock : cherche si l'équipe est déjà inscrite à ce tournoi
+  const [registration, setRegistration] = useState(
+    () => MOCK_REGISTRATIONS.find((r) => r.tournamentId === tournament?.id) ?? null
+  )
+  // Simule le nombre d'équipes localement après inscription
+  const [localTeams, setLocalTeams] = useState(tournament?.teams ?? 0)
 
   if (!tournament) return null
 
@@ -47,6 +172,7 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
   const bracket = tournament.status === "COMPLETED"
     ? generateMockBracket(tournament.max_teams)
     : null
+  const isOpen = tournament.status === "OPEN"
 
   function handleClose(o) {
     if (!o) {
@@ -60,6 +186,22 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
     setTab(key)
     setSelectedMatch(null)
   }
+
+  function handleRegister() {
+    // TODO: POST /api/tournaments/:id/registrations
+    setRegistration({ tournamentId: tournament.id, status: "PENDING" })
+    setLocalTeams((n) => n + 1)
+    console.log("Inscription envoyée pour le tournoi", tournament.id)
+  }
+
+  function handleCancelRegistration() {
+    // TODO: DELETE /api/tournaments/:id/registrations/:id
+    setRegistration(null)
+    setLocalTeams((n) => n - 1)
+  }
+
+  // Tournoi avec le compte local pour les RG
+  const tournamentWithLocal = { ...tournament, teams: localTeams }
 
   return (
     <Dialog.Root open={open} onOpenChange={handleClose}>
@@ -114,7 +256,7 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
             {/* Contenu */}
             {tab === "info" && !selectedMatch && (
               <div className="flex flex-col">
-                <DetailRow icon={Users}     label="Équipes inscrites" value={`${tournament.teams} / ${tournament.max_teams}`} />
+                <DetailRow icon={Users}     label="Équipes inscrites"  value={`${localTeams} / ${tournament.max_teams}`} />
                 <DetailRow icon={GitBranch} label="Format de bracket"  value="Single Élimination" />
                 <DetailRow icon={Sword}     label="Format de série"    value={tournament.format_serie} />
                 <DetailRow icon={Calendar}  label="Début"              value={formatDate(tournament.start_time)} />
@@ -128,6 +270,16 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
                   <DetailRow icon={Euro} label="Prix d'inscription" value={`${tournament.inscription_price} €`} />
                 ) : (
                   <DetailRow icon={Euro} label="Prix d'inscription" value="Gratuit" valueClassName="text-success" />
+                )}
+
+                {/* Section inscription — uniquement pour les tournois OPEN */}
+                {isOpen && (
+                  <RegistrationSection
+                    tournament={tournamentWithLocal}
+                    registration={registration}
+                    onRegister={handleRegister}
+                    onCancel={handleCancelRegistration}
+                  />
                 )}
               </div>
             )}
