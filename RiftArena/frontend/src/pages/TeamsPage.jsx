@@ -3,6 +3,7 @@ import { Search, Plus, Crown, Users } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import RoleIcon from "@/components/ui/RoleIcon"
 import CreateTeamDialog from "@/components/CreateTeamDialog"
 import ApplyToTeamDialog from "@/components/ApplyToTeamDialog"
 import { MOCK_TEAMS, ROLES } from "@/data/mockTeams"
@@ -15,14 +16,6 @@ const ROLE_COLORS = {
   Mid:     "text-hextech  bg-hextech/10  border-hextech/30",
   ADC:     "text-danger   bg-danger/10   border-danger/30",
   Support: "text-gold     bg-gold/10     border-gold/30",
-}
-
-const ROLE_DOT = {
-  Top:     "bg-warning",
-  Jungle:  "bg-success",
-  Mid:     "bg-hextech",
-  ADC:     "bg-danger",
-  Support: "bg-gold",
 }
 
 // ── TeamCard ─────────────────────────────────────────────────────────────────
@@ -53,12 +46,13 @@ function TeamCard({ team, onApply }) {
             <span
               key={role}
               className={[
-                "px-2 py-0.5 rounded text-xs font-medium border",
+                "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium border",
                 filled
                   ? ROLE_COLORS[role]
                   : "text-text-dim bg-surface-2 border-border opacity-40",
               ].join(" ")}
             >
+              <RoleIcon role={role} className="w-3 h-3" style={{ opacity: filled ? 1 : 0.5 }} />
               {role}
             </span>
           )
@@ -74,7 +68,7 @@ function TeamCard({ team, onApply }) {
               key={role}
               className={["flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold border", ROLE_COLORS[role]].join(" ")}
             >
-              <span className={["w-1.5 h-1.5 rounded-full", ROLE_DOT[role]].join(" ")} />
+              <RoleIcon role={role} className="w-3 h-3" />
               {role}
             </span>
           ))}
@@ -97,10 +91,10 @@ function TeamCard({ team, onApply }) {
 // ── TeamsPage ─────────────────────────────────────────────────────────────────
 export default function TeamsPage() {
   const { user } = useAuth()
-  const [createOpen, setCreateOpen]     = useState(false)
-  const [applyTarget, setApplyTarget]   = useState(null)
-  const [search, setSearch]             = useState("")
-  const [roleFilter, setRoleFilter]     = useState("ALL")
+  const [createOpen, setCreateOpen]   = useState(false)
+  const [applyTarget, setApplyTarget] = useState(null)
+  const [search, setSearch]           = useState("")
+  const [roleFilter, setRoleFilter]   = useState("ALL")
 
   // RG-012 : une demande PENDING à la fois (mock)
   const hasPendingRequest = MOCK_MY_REQUESTS.some((r) => r.status === "PENDING")
@@ -158,7 +152,7 @@ export default function TeamsPage() {
                 key={role}
                 onClick={() => setRoleFilter(role)}
                 className={[
-                  "px-3 py-1.5 rounded-full text-xs font-medium transition-colors border",
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border",
                   roleFilter === role
                     ? role === "ALL"
                       ? "bg-gold text-background border-gold"
@@ -166,6 +160,9 @@ export default function TeamsPage() {
                     : "bg-transparent text-muted-foreground border-border hover:border-text-dim hover:text-white",
                 ].join(" ")}
               >
+                {role !== "ALL" && (
+                  <RoleIcon role={role} className="w-3.5 h-3.5" />
+                )}
                 {role === "ALL" ? "Tous les rôles" : role}
               </button>
             ))}

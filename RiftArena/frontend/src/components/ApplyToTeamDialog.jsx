@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import RoleIcon from "@/components/ui/RoleIcon"
 import { ROLES } from "@/data/mockTeams"
 
 const ROLE_COLORS = {
@@ -96,7 +97,7 @@ export default function ApplyToTeamDialog({ team, open, onOpenChange, hasPending
                         <label
                           key={role}
                           className={[
-                            "flex flex-col items-center gap-1 py-3 px-1 rounded-lg border cursor-pointer transition-colors text-center select-none",
+                            "flex flex-col items-center gap-2 py-3 px-1 rounded-lg border cursor-pointer transition-colors text-center select-none",
                             isTaken
                               ? "opacity-40 cursor-not-allowed border-border bg-surface-2"
                               : isSelected
@@ -111,14 +112,15 @@ export default function ApplyToTeamDialog({ team, open, onOpenChange, hasPending
                             className="sr-only"
                             {...register("role")}
                           />
+                          <RoleIcon role={role} className="w-5 h-5" />
                           <span className={[
-                            "text-xs font-semibold",
+                            "text-xs font-semibold leading-none",
                             isTaken ? "text-text-dim" : isSelected ? "" : "text-muted-foreground",
                           ].join(" ")}>
                             {role}
                           </span>
                           {isTaken && (
-                            <span className="text-[9px] text-text-dim leading-none">Pris</span>
+                            <span className="text-[9px] text-text-dim leading-none -mt-1">Pris</span>
                           )}
                         </label>
                       )

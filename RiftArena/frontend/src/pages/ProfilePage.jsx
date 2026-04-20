@@ -7,6 +7,7 @@ import {
 } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Badge } from "@/components/ui/badge"
+import RoleIcon from "@/components/ui/RoleIcon"
 import TournamentDetailDialog from "@/components/TournamentDetailDialog"
 import { MOCK_USER, MOCK_TEAM, MOCK_MY_REQUESTS } from "@/data/mockProfile"
 import { useAuth } from "@/contexts/AuthContext"
@@ -247,7 +248,8 @@ function EquipeTab() {
                   </p>
                 </div>
               </div>
-              <span className={["text-xs font-semibold", ROLE_COLORS[player.role] ?? "text-foreground"].join(" ")}>
+              <span className={["flex items-center gap-1 text-xs font-semibold", ROLE_COLORS[player.role] ?? "text-foreground"].join(" ")}>
+                <RoleIcon role={player.role} className="w-3.5 h-3.5" />
                 {player.role}
               </span>
             </div>
@@ -268,7 +270,10 @@ function EquipeTab() {
                   </div>
                   <p className="text-sm text-white">@{player.username}</p>
                 </div>
-                <span className="text-xs font-semibold text-text-dim">{player.role}</span>
+                <span className="flex items-center gap-1 text-xs font-semibold text-text-dim">
+                  <RoleIcon role={player.role} className="w-3.5 h-3.5 opacity-50" />
+                  {player.role}
+                </span>
               </div>
             ))}
           </div>
@@ -301,9 +306,13 @@ function EquipeTab() {
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm text-white font-semibold truncate">@{req.username}</p>
-                      <p className="text-xs text-text-dim">
-                        Poste : <span className={ROLE_COLORS[req.role] ?? "text-foreground"}>{req.role}</span>
-                        <span className="mx-1.5 opacity-40">·</span>
+                      <p className="flex items-center gap-1 text-xs text-text-dim flex-wrap">
+                        Poste :
+                        <span className={["flex items-center gap-0.5", ROLE_COLORS[req.role] ?? "text-foreground"].join(" ")}>
+                          <RoleIcon role={req.role} className="w-3 h-3" />
+                          {req.role}
+                        </span>
+                        <span className="opacity-40">·</span>
                         {formatDate(req.requestedAt)}
                       </p>
                     </div>
@@ -346,9 +355,13 @@ function EquipeTab() {
                 <div key={req.id} className="flex items-center justify-between px-5 py-3.5 gap-3">
                   <div className="min-w-0">
                     <p className="text-sm text-white font-semibold truncate">{req.teamName} <span className="text-text-dim font-normal">[{req.teamTag}]</span></p>
-                    <p className="text-xs text-text-dim">
-                      Poste : <span className={ROLE_COLORS[req.role] ?? "text-foreground"}>{req.role}</span>
-                      <span className="mx-1.5 opacity-40">·</span>
+                    <p className="flex items-center gap-1 text-xs text-text-dim flex-wrap">
+                      Poste :
+                      <span className={["flex items-center gap-0.5", ROLE_COLORS[req.role] ?? "text-foreground"].join(" ")}>
+                        <RoleIcon role={req.role} className="w-3 h-3" />
+                        {req.role}
+                      </span>
+                      <span className="opacity-40">·</span>
                       {formatDate(req.requestedAt)}
                     </p>
                   </div>
