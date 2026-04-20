@@ -1,0 +1,24 @@
+{
+  "name": "riftarena",
+  "version": "1.0.0",
+  "description": "��#\u0000 \u0000R\u0000i\u0000f\u0000t\u0000A\u0000r\u0000e\u0000n\u0000a\u0000\r\u0000 \u0000",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/le-plat-jonathan/RiftArena.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/le-plat-jonathan/RiftArena/issues"
+  },
+  "homepage": "https://github.com/le-plat-jonathan/RiftArena#readme",
+  "devDependencies": {
+    "dotenv": "^17.4.2",
+    "prisma": "^7.7.0"
+  }
+}
