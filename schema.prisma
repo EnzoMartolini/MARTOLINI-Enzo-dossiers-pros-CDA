@@ -67,9 +67,27 @@ model Team {
     user     User    @relation(fields: [owner_id], references: [id])
     owner_id Int
 
-    leagueoflegendroster    LeagueOfLegendRoster[]
+    roster Roster []
     teamjoinrequest         TeamJoinRequest[]
     tournamentregistration  TournamentRegistration[]
+}
+
+model Roster {
+    id         Int      @id @default(autoincrement())
+    created_at DateTime @default(now())
+    team    Team @relation(fields: [id_team], references: [id])
+    id_team    Int
+    
+    leagueoflegendroster LeagueOfLegendRoster?
+    tournamentregistration TournamentRegistration[]
+    first_roster_matches  Match[] @relation("FirstRoster")
+    second_roster_matches Match[] @relation("SecondRoster")
+
+    winner_matches Match[] @relation("WinnerRoster")
+    loser_matches  Match[] @relation("LoserRoster")
+
+    game_winner_matches Game[] @relation("GameWinnerRoster")
+    game_loser_matches  Game[] @relation("GameLoserRoster")
 }
 
 model LeagueOfLegendRoster {
@@ -77,10 +95,12 @@ model LeagueOfLegendRoster {
     name        String  @unique
     created_at  DateTime @default(now())
 
-    team Team @relation(fields: [id_team], references: [id])
-    id_team     Int
+    roster Roster @relation(fields:[roster_id], references:[id])
+    roster_id Int @unique
 
     compositionleagueoflegendroster CompositionLeagueOfLegendRoster[]
+    pick Pick[]
+    ban Ban[]
 }
 
 model CompositionLeagueOfLegendRoster {
@@ -134,6 +154,7 @@ model Tournament {
     owner_id Int
 
     tournamentregistration  TournamentRegistration[]
+    match Match[]
 }
 
 enum TournamentFormat {
@@ -155,11 +176,84 @@ enum TournamentStatus {
 }
 
 model TournamentRegistration {
-    team Team @relation(fields:[id_team], references:[id])
-    id_team Int @unique
+    roster Roster @relation(fields:[id_roster], references:[id])
+    id_roster Int @unique
 
     tournament Tournament @relation(fields:[id_tournament], references:[id])
     id_tournament Int
 
-    @@id([id_team, id_tournament])
+    @@id([id_roster, id_tournament])
+}
+
+model Match {
+    id          Int @id @default(autoincrement())
+    started_at DateTime?
+    ended_at   DateTime?
+
+    first_roster_rel  Roster @relation("FirstRoster", fields: [first_roster], references: [id])
+    first_roster      Int
+    second_roster_rel Roster @relation("SecondRoster", fields: [second_roster], references: [id])
+    second_roster     Int
+
+    tournament Tournament @relation(fields:[id_tournament], references:[id])
+    id_tournament Int
+
+    winner_match_roster Roster @relation("WinnerRoster", fields: [winner], references:[id])
+    winner Int?
+    loser_match_roster Roster @relation("LoserRoster", fields: [loser], references:[id])
+    loser Int?
+
+    game Game[]
+}
+
+model Game {
+    id Int @id @default(autoincrement())
+    started_at DateTime?
+    ended_at   DateTime?
+    match Match @relation(fields:[match_id], references: [id])
+    match_id Int
+    winner__game_roster Roster @relation("GameWinnerRoster", fields: [winner], references:[id])
+    winner Int?
+    loser__game_roster Roster @relation("GameLoserRoster", fields: [loser], references:[id])
+    loser Int?
+
+}
+
+model GameLeagueOfLegend {
+    game Game @relation(fields:[game_id], references:[id])
+    game_id Int @id
+    pick Pick[]
+    ban Ban[]
+}
+
+model Pick {
+    id          Int      @id @default(autoincrement())
+    order       Int      // 1 à 5
+    champion    Champion @relation(fields: [champion_id], references: [id])
+    champion_id Int
+    roster      LeagueOfLegendRoster   @relation(fields: [roster_id], references: [id])
+    roster_id   Int
+    game        GameLeagueOfLegend     @relation(fields: [game_id], references: [game_id])
+    game_id     Int
+}
+
+model Ban {
+    id          Int      @id @default(autoincrement())
+    order       Int      // 1 à 5
+    champion    Champion @relation(fields: [champion_id], references: [id])
+    champion_id Int
+    roster      LeagueOfLegendRoster   @relation(fields: [roster_id], references: [id])
+    roster_id   Int
+    game        GameLeagueOfLegend     @relation(fields: [game_id], references: [game_id])
+    game_id     Int
+}
+
+model Champion {
+    id      Int    @id @default(autoincrement())
+    riot_id String @unique
+    name    String @unique
+    img_url String @unique
+
+    pick Pick[]
+    ban Ban[]
 }
