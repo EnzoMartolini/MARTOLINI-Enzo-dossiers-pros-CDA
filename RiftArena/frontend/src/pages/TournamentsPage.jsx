@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Trophy, Users, Calendar, ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react"
+import { Trophy, Users, Calendar, ChevronLeft, ChevronRight, ArrowLeft, Plus } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import TournamentDetailDialog from "@/components/TournamentDetailDialog"
+import CreateTournamentDialog from "@/components/CreateTournamentDialog"
 
 // ── Données mock (à remplacer par appel API) ──────────────────────────────────
 const MOCK_TOURNAMENTS = [
@@ -86,6 +87,7 @@ export default function TournamentsPage() {
   const [activeFilter, setActiveFilter] = useState("ALL")
   const [page, setPage] = useState(1)
   const [selectedTournament, setSelectedTournament] = useState(null)
+  const [createOpen, setCreateOpen] = useState(false)
 
   const filtered = activeFilter === "ALL"
     ? MOCK_TOURNAMENTS
@@ -113,11 +115,19 @@ export default function TournamentsPage() {
             <ArrowLeft className="size-4" />
             Retour à l'accueil
           </button>
-          <h1 className="text-3xl font-bold text-white mb-1">Mes tournois</h1>
-          <p className="text-muted-foreground text-sm">
-            {filtered.length} tournoi{filtered.length > 1 ? "s" : ""}
-            {activeFilter !== "ALL" ? ` · ${STATUS_CONFIG[activeFilter]?.label}` : ""}
-          </p>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-white mb-1">Tournois</h1>
+              <p className="text-muted-foreground text-sm">
+                {filtered.length} tournoi{filtered.length > 1 ? "s" : ""}
+                {activeFilter !== "ALL" ? ` · ${STATUS_CONFIG[activeFilter]?.label}` : ""}
+              </p>
+            </div>
+            <Button size="lg" onClick={() => setCreateOpen(true)} className="shrink-0 flex items-center gap-2">
+              <Plus className="size-4" />
+              Créer un tournoi
+            </Button>
+          </div>
         </div>
 
         {/* Filtres */}
@@ -198,6 +208,8 @@ export default function TournamentsPage() {
         open={!!selectedTournament}
         onOpenChange={(open) => { if (!open) setSelectedTournament(null) }}
       />
+
+      <CreateTournamentDialog open={createOpen} onOpenChange={setCreateOpen} />
     </div>
   )
 }
