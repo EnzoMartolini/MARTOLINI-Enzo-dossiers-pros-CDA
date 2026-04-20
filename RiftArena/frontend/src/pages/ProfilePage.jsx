@@ -503,6 +503,7 @@ function TournoisTab() {
       )}
 
       <TournamentDetailDialog
+        key={selected?.id}
         tournament={selected}
         open={!!selected}
         onOpenChange={(o) => { if (!o) setSelected(null) }}

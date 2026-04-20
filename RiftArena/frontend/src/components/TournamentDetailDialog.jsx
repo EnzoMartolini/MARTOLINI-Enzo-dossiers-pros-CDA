@@ -1,11 +1,11 @@
 import { useState } from "react"
 import { Dialog } from "@base-ui/react/dialog"
-import { X, Users, Calendar, Trophy, Sword, GitBranch, Euro, ArrowLeft, CheckCircle, Clock, XCircle, Shield } from "lucide-react"
+import { X, Users, Calendar, Trophy, Sword, GitBranch, Euro, ArrowLeft, CheckCircle, Clock, XCircle, Shield, Play, Rocket } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import TournamentBracket from "@/components/TournamentBracket"
 import MatchDetail from "@/components/MatchDetail"
-import { generateMockBracket } from "@/data/mockBracket"
+import { generateMockBracket, generateBracketFromTeams } from "@/data/mockBracket"
 import { MOCK_TEAM, MOCK_REGISTRATIONS } from "@/data/mockProfile"
 
 export const STATUS_CONFIG = {
@@ -35,19 +35,18 @@ function DetailRow({ icon: Icon, label, value, valueClassName }) {
   )
 }
 
-// ── Section inscription ───────────────────────────────────────────────────────
+// ── Section inscription (joueurs) ─────────────────────────────────────────────
 function RegistrationSection({ tournament, registration, onRegister, onCancel }) {
   const [confirming, setConfirming] = useState(false)
 
-  const starterCount   = MOCK_TEAM.players.filter((p) => !p.isSubstitute).length
-  const isCaptain      = MOCK_TEAM.isCaptain                         // RG-021
-  const hasEnough      = starterCount === 5                           // RG-022
-  const isFull         = tournament.teams >= tournament.max_teams     // RG-024
-  const remaining      = tournament.max_teams - tournament.teams
-  const fillPct        = Math.min((tournament.teams / tournament.max_teams) * 100, 100)
-  const barColor       = isFull ? "bg-danger" : fillPct >= 75 ? "bg-warning" : "bg-success"
+  const starterCount = MOCK_TEAM.players.filter((p) => !p.isSubstitute).length
+  const isCaptain    = MOCK_TEAM.isCaptain
+  const hasEnough    = starterCount === 5
+  const isFull       = tournament.teams >= tournament.max_teams
+  const remaining    = tournament.max_teams - tournament.teams
+  const fillPct      = Math.min((tournament.teams / tournament.max_teams) * 100, 100)
+  const barColor     = isFull ? "bg-danger" : fillPct >= 75 ? "bg-warning" : "bg-success"
 
-  // Statut de la demande existante
   if (registration) {
     return (
       <div className="mt-5 pt-5 border-t border-border flex flex-col gap-3">
@@ -79,7 +78,6 @@ function RegistrationSection({ tournament, registration, onRegister, onCancel })
     )
   }
 
-  // RG-024 : inscriptions fermées (complet ou tournoi démarré)
   if (isFull) {
     return (
       <div className="mt-5 pt-5 border-t border-border">
@@ -93,7 +91,6 @@ function RegistrationSection({ tournament, registration, onRegister, onCancel })
 
   return (
     <div className="mt-5 pt-5 border-t border-border flex flex-col gap-4">
-      {/* Jauge places */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between text-xs">
           <span className="text-text-dim">{tournament.teams} / {tournament.max_teams} équipes inscrites</span>
@@ -106,7 +103,6 @@ function RegistrationSection({ tournament, registration, onRegister, onCancel })
         </div>
       </div>
 
-      {/* Blocages RG */}
       {!isCaptain && (
         <div className="flex items-start gap-2 px-4 py-3 rounded-lg border border-border bg-surface-2 text-sm text-text-dim">
           <Shield className="size-4 shrink-0 mt-0.5" />
@@ -120,7 +116,6 @@ function RegistrationSection({ tournament, registration, onRegister, onCancel })
         </div>
       )}
 
-      {/* Confirmation */}
       {isCaptain && hasEnough && !confirming && (
         <Button onClick={() => setConfirming(true)} className="self-start">
           Inscrire {MOCK_TEAM.name} [{MOCK_TEAM.tag}]
@@ -136,12 +131,74 @@ function RegistrationSection({ tournament, registration, onRegister, onCancel })
             L'inscription sera en attente de validation par l'organisateur (PENDING).
           </p>
           <div className="flex items-center gap-2">
-            <Button size="sm" onClick={() => { onRegister(); setConfirming(false) }}>
-              Confirmer
+            <Button size="sm" onClick={() => { onRegister(); setConfirming(false) }}>Confirmer</Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Annuler</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Section organisateur (lancer le tournoi) ──────────────────────────────────
+function OrganizerSection({ tournament, onLaunch }) {
+  const [confirming, setConfirming] = useState(false)
+  const isFull = tournament.teams >= tournament.max_teams
+
+  if (!isFull) {
+    const remaining = tournament.max_teams - tournament.teams
+    return (
+      <div className="mt-5 pt-5 border-t border-border">
+        <div className="flex items-start gap-2 px-4 py-3 rounded-lg border border-border bg-surface-2 text-sm text-text-dim">
+          <Clock className="size-4 shrink-0 mt-0.5" />
+          En attente de {remaining} équipe{remaining > 1 ? "s" : ""} supplémentaire{remaining > 1 ? "s" : ""} avant de pouvoir lancer le tournoi
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-5 pt-5 border-t border-border flex flex-col gap-3">
+      <div className="flex items-center gap-2 px-4 py-3 rounded-lg border border-success/30 bg-success/10">
+        <CheckCircle className="size-4 text-success shrink-0" />
+        <span className="text-sm text-success font-medium">
+          Le tournoi est complet ({tournament.max_teams}/{tournament.max_teams}) — tu peux générer le bracket et lancer la compétition.
+        </span>
+      </div>
+
+      {/* Liste des équipes inscrites */}
+      {tournament.registeredTeams?.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-xs text-text-dim uppercase tracking-wide font-semibold">Équipes inscrites</p>
+          <div className="grid grid-cols-2 gap-1.5">
+            {tournament.registeredTeams.map((t) => (
+              <div key={t.tag} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-2 border border-border text-sm">
+                <span className="text-white font-medium truncate">{t.name}</span>
+                <span className="text-text-dim text-xs shrink-0">[{t.tag}]</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!confirming ? (
+        <Button onClick={() => setConfirming(true)} className="self-start flex items-center gap-2">
+          <Rocket className="size-4" />
+          Lancer le tournoi
+        </Button>
+      ) : (
+        <div className="flex flex-col gap-3 p-4 rounded-lg border border-gold/30 bg-gold/5">
+          <p className="text-sm text-white font-medium">
+            Générer un bracket aléatoire et lancer <span className="text-gold">{tournament.nom}</span> ?
+          </p>
+          <p className="text-xs text-text-dim">
+            L'ordre des matchs sera tiré au sort. Tu pourras ensuite lancer chaque match individuellement depuis le bracket.
+          </p>
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={() => { onLaunch(); setConfirming(false) }}>
+              Confirmer et générer le bracket
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
-              Annuler
-            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Annuler</Button>
           </div>
         </div>
       )}
@@ -156,23 +213,27 @@ const TABS = [
 ]
 
 export default function TournamentDetailDialog({ tournament, open, onOpenChange }) {
-  const [tab, setTab]                   = useState("info")
+  const [tab, setTab]                     = useState("info")
   const [selectedMatch, setSelectedMatch] = useState(null)
+  const [localStatus, setLocalStatus]     = useState(tournament?.status)
+  const [localBracket, setLocalBracket]   = useState(null)
 
-  // Inscription mock : cherche si l'équipe est déjà inscrite à ce tournoi
   const [registration, setRegistration] = useState(
     () => MOCK_REGISTRATIONS.find((r) => r.tournamentId === tournament?.id) ?? null
   )
-  // Simule le nombre d'équipes localement après inscription
   const [localTeams, setLocalTeams] = useState(tournament?.teams ?? 0)
 
   if (!tournament) return null
 
-  const { label, variant } = STATUS_CONFIG[tournament.status] ?? STATUS_CONFIG.DRAFT
-  const bracket = tournament.status === "COMPLETED"
-    ? generateMockBracket(tournament.max_teams)
-    : null
-  const isOpen = tournament.status === "OPEN"
+  const effectiveStatus = localStatus ?? tournament.status
+  const { label, variant } = STATUS_CONFIG[effectiveStatus] ?? STATUS_CONFIG.DRAFT
+
+  const isOpen       = effectiveStatus === "OPEN"
+  const isOrganizer  = !!tournament.isOrganizer
+  const bracket      = localBracket
+    ?? (tournament.status === "COMPLETED" ? generateMockBracket(tournament.max_teams) : null)
+
+  const tournamentWithLocal = { ...tournament, teams: localTeams, status: effectiveStatus }
 
   function handleClose(o) {
     if (!o) {
@@ -188,20 +249,35 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
   }
 
   function handleRegister() {
-    // TODO: POST /api/tournaments/:id/registrations
     setRegistration({ tournamentId: tournament.id, status: "PENDING" })
     setLocalTeams((n) => n + 1)
-    console.log("Inscription envoyée pour le tournoi", tournament.id)
   }
 
   function handleCancelRegistration() {
-    // TODO: DELETE /api/tournaments/:id/registrations/:id
     setRegistration(null)
     setLocalTeams((n) => n - 1)
   }
 
-  // Tournoi avec le compte local pour les RG
-  const tournamentWithLocal = { ...tournament, teams: localTeams }
+  function handleLaunchTournament() {
+    const teams  = tournament.registeredTeams ?? []
+    const newBracket = generateBracketFromTeams(teams)
+    setLocalBracket(newBracket)
+    setLocalStatus("ONGOING")
+    setTab("bracket")
+    setSelectedMatch(null)
+  }
+
+  function handleLaunchMatch(matchId) {
+    setLocalBracket((prev) => ({
+      ...prev,
+      rounds: prev.rounds.map((round) => ({
+        ...round,
+        matches: round.matches.map((m) =>
+          m.id === matchId ? { ...m, started: true } : m
+        ),
+      })),
+    }))
+  }
 
   return (
     <Dialog.Root open={open} onOpenChange={handleClose}>
@@ -215,14 +291,21 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
                 <Dialog.Title className="text-xl font-bold text-white leading-tight">
                   {tournament.nom}
                 </Dialog.Title>
-                <Badge variant={variant}>{label}</Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant={variant}>{label}</Badge>
+                  {isOrganizer && (
+                    <span className="text-xs text-gold border border-gold/30 bg-gold/10 px-2 py-0.5 rounded-full">
+                      Organisateur
+                    </span>
+                  )}
+                </div>
               </div>
               <Dialog.Close className="text-muted-foreground hover:text-white transition-colors rounded-md p-1 hover:bg-surface-2 shrink-0">
                 <X className="size-5" />
               </Dialog.Close>
             </div>
 
-            {/* Tabs — masqués quand on est dans un match */}
+            {/* Tabs */}
             {!selectedMatch && (
               <div className="flex gap-1 mb-5 border-b border-border">
                 {TABS.map((t) => (
@@ -242,7 +325,6 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
               </div>
             )}
 
-            {/* Fil d'Ariane quand un match est sélectionné */}
             {selectedMatch && (
               <button
                 onClick={() => setSelectedMatch(null)}
@@ -253,7 +335,7 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
               </button>
             )}
 
-            {/* Contenu */}
+            {/* Onglet Informations */}
             {tab === "info" && !selectedMatch && (
               <div className="flex flex-col">
                 <DetailRow icon={Users}     label="Équipes inscrites"  value={`${localTeams} / ${tournament.max_teams}`} />
@@ -272,8 +354,14 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
                   <DetailRow icon={Euro} label="Prix d'inscription" value="Gratuit" valueClassName="text-success" />
                 )}
 
-                {/* Section inscription — uniquement pour les tournois OPEN */}
-                {isOpen && (
+                {/* Section selon le rôle */}
+                {isOpen && isOrganizer && (
+                  <OrganizerSection
+                    tournament={tournamentWithLocal}
+                    onLaunch={handleLaunchTournament}
+                  />
+                )}
+                {isOpen && !isOrganizer && (
                   <RegistrationSection
                     tournament={tournamentWithLocal}
                     registration={registration}
@@ -284,11 +372,17 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange 
               </div>
             )}
 
+            {/* Onglet Bracket */}
             {tab === "bracket" && !selectedMatch && (
               bracket
-                ? <TournamentBracket bracket={bracket} onMatchSelect={setSelectedMatch} />
+                ? <TournamentBracket
+                    bracket={bracket}
+                    onMatchSelect={setSelectedMatch}
+                    isOrganizer={isOrganizer}
+                    onMatchLaunch={handleLaunchMatch}
+                  />
                 : <p className="text-muted-foreground text-sm text-center py-10">
-                    Le bracket sera disponible une fois le tournoi démarré.
+                    Le bracket sera disponible une fois le tournoi lancé.
                   </p>
             )}
 

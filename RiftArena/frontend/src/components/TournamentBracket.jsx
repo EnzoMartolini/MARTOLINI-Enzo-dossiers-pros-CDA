@@ -29,56 +29,91 @@ function buildConnectorPaths(numRounds, numR1Matches) {
       const cy2    = matchCenterY(r, i + 1)
       const exitCY = matchCenterY(r + 1, i / 2)
 
-      path += `M ${barX} ${cy1} V ${cy2} `   // vertical bar
-      path += `M ${rightX} ${cy1} H ${barX} ` // top horizontal (match → bar)
-      path += `M ${rightX} ${cy2} H ${barX} ` // bottom horizontal
-      path += `M ${barX} ${exitCY} H ${nextX} ` // exit to next round
+      path += `M ${barX} ${cy1} V ${cy2} `
+      path += `M ${rightX} ${cy1} H ${barX} `
+      path += `M ${rightX} ${cy2} H ${barX} `
+      path += `M ${barX} ${exitCY} H ${nextX} `
     }
   }
   return path
 }
 
 // ── MatchCard ─────────────────────────────────────────────────────────────────
-function MatchCard({ match, round, index, onSelect }) {
-  const t1Won = match.winner === "team1"
-  const t2Won = match.winner === "team2"
-  const top   = matchTop(round, index)
+function MatchCard({ match, round, index, onSelect, isOrganizer, onLaunch }) {
+  const t1Won   = match.winner === "team1"
+  const t2Won   = match.winner === "team2"
+  const top     = matchTop(round, index)
+  const isPending   = match.pending          // TBD — tours futurs
+  const isScheduled = !match.completed && !match.started && !isPending
+  const isOngoing   = match.started && !match.completed
 
   return (
     <div
-      style={{ position: "absolute", top, left: 0, width: MW, height: MH }}
-      onClick={() => onSelect(match)}
-      className="flex flex-col rounded-lg overflow-hidden border border-border cursor-pointer hover:border-gold/60 transition-colors select-none"
+      style={{ position: "absolute", top, left: 0, width: MW }}
+      className="flex flex-col"
     >
-      {/* Team 1 */}
-      <div className={[
-        "flex items-center justify-between px-2.5 flex-1",
-        t1Won ? "bg-gold/15 text-gold font-semibold" : "bg-surface-2 text-foreground",
-      ].join(" ")}>
-        <span className="truncate text-xs">{match.team1.name}</span>
-        <span className="font-bold ml-2 shrink-0 text-xs">
-          {match.completed ? match.team1.score : "—"}
-        </span>
+      {/* Carte du match */}
+      <div
+        style={{ height: MH }}
+        onClick={() => !isPending && onSelect(match)}
+        className={[
+          "flex flex-col rounded-lg overflow-hidden border transition-colors select-none",
+          isPending
+            ? "border-border opacity-40 cursor-default"
+            : "cursor-pointer hover:border-gold/60 border-border",
+          isOngoing ? "border-hextech/50" : "",
+        ].join(" ")}
+      >
+        {/* Team 1 */}
+        <div className={[
+          "flex items-center justify-between px-2.5 flex-1",
+          t1Won ? "bg-gold/15 text-gold font-semibold" : "bg-surface-2 text-foreground",
+        ].join(" ")}>
+          <span className="truncate text-xs">{match.team1.name}</span>
+          <span className="font-bold ml-2 shrink-0 text-xs">
+            {match.completed ? match.team1.score : "—"}
+          </span>
+        </div>
+
+        <div className="h-px bg-border shrink-0" />
+
+        {/* Team 2 */}
+        <div className={[
+          "flex items-center justify-between px-2.5 flex-1",
+          t2Won ? "bg-gold/15 text-gold font-semibold" : "bg-surface-2 text-foreground",
+        ].join(" ")}>
+          <span className="truncate text-xs">{match.team2.name}</span>
+          <span className="font-bold ml-2 shrink-0 text-xs">
+            {match.completed ? match.team2.score : "—"}
+          </span>
+        </div>
       </div>
 
-      <div className="h-px bg-border shrink-0" />
-
-      {/* Team 2 */}
-      <div className={[
-        "flex items-center justify-between px-2.5 flex-1",
-        t2Won ? "bg-gold/15 text-gold font-semibold" : "bg-surface-2 text-foreground",
-      ].join(" ")}>
-        <span className="truncate text-xs">{match.team2.name}</span>
-        <span className="font-bold ml-2 shrink-0 text-xs">
-          {match.completed ? match.team2.score : "—"}
-        </span>
+      {/* Badge statut / bouton organisateur */}
+      <div className="mt-1 flex justify-center" style={{ width: MW }}>
+        {isOngoing && (
+          <span className="text-[10px] text-hextech font-semibold tracking-wide animate-pulse">
+            ● En cours
+          </span>
+        )}
+        {isScheduled && isOrganizer && (
+          <button
+            onClick={(e) => { e.stopPropagation(); onLaunch(match.id) }}
+            className="flex items-center gap-1 text-[10px] text-gold font-semibold px-2 py-0.5 rounded border border-gold/30 bg-gold/10 hover:bg-gold/20 transition-colors"
+          >
+            ▶ Lancer ce match
+          </button>
+        )}
+        {isScheduled && !isOrganizer && (
+          <span className="text-[10px] text-text-dim">Programmé</span>
+        )}
       </div>
     </div>
   )
 }
 
 // ── TournamentBracket ─────────────────────────────────────────────────────────
-export default function TournamentBracket({ bracket, onMatchSelect }) {
+export default function TournamentBracket({ bracket, onMatchSelect, isOrganizer = false, onMatchLaunch }) {
 
   if (!bracket || !bracket.rounds?.length) {
     return (
@@ -89,11 +124,13 @@ export default function TournamentBracket({ bracket, onMatchSelect }) {
   }
 
   const { rounds } = bracket
-  const numRounds   = rounds.length
+  const numRounds    = rounds.length
   const numR1Matches = rounds[0].matches.length
 
-  const svgW         = numRounds * MW + (numRounds - 1) * CG
-  const containerH   = BASE_SLOT * numR1Matches
+  // Extra height sous chaque carte pour les badges/boutons
+  const CARD_EXTRA = 24
+  const svgW          = numRounds * MW + (numRounds - 1) * CG
+  const containerH    = BASE_SLOT * numR1Matches + CARD_EXTRA
   const connectorPath = buildConnectorPaths(numRounds, numR1Matches)
 
   return (
@@ -130,7 +167,7 @@ export default function TournamentBracket({ bracket, onMatchSelect }) {
             />
           </svg>
 
-          {/* Match cards — each round in its own absolute column */}
+          {/* Match cards */}
           {rounds.map((round, rIdx) => (
             <div
               key={round.id}
@@ -149,6 +186,8 @@ export default function TournamentBracket({ bracket, onMatchSelect }) {
                   round={rIdx}
                   index={mIdx}
                   onSelect={onMatchSelect}
+                  isOrganizer={isOrganizer}
+                  onLaunch={onMatchLaunch}
                 />
               ))}
             </div>
@@ -157,7 +196,9 @@ export default function TournamentBracket({ bracket, onMatchSelect }) {
       </div>
 
       <p className="text-xs text-text-dim mt-3 text-center">
-        Cliquez sur un match pour voir les picks &amp; bans
+        {isOrganizer
+          ? "Lance les matchs un par un • Cliquez sur un match terminé pour voir les picks & bans"
+          : "Cliquez sur un match pour voir les picks & bans"}
       </p>
     </>
   )

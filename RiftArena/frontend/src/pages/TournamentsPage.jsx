@@ -22,6 +22,25 @@ export const MOCK_TOURNAMENTS = [
   { id: 11, nom: "Silver Series",    status: "ONGOING",   max_teams: 8,  teams: 5,  format_serie: "BO1", start_time: "2025-03-18T15:00", end_time: "2025-03-18T21:00", cashprize: 200,  inscription_price: 0  },
   { id: 12, nom: "Masters Invit.",   status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-03-01T12:00", end_time: "2025-03-01T22:00", cashprize: 2000, inscription_price: 10 },
   { id: 13, nom: "Spring Clash",     status: "OPEN",      max_teams: 8,  teams: 7,  format_serie: "BO1", start_time: "2025-07-10T18:00", end_time: "2025-07-10T22:00", cashprize: 300,  inscription_price: 0  },
+  {
+    id: 14,
+    nom: "Summer Cup #1",
+    status: "OPEN",
+    max_teams: 4,
+    teams: 4,
+    format_serie: "BO1",
+    start_time: "2025-07-20T18:00",
+    end_time: "2025-07-20T22:00",
+    cashprize: 200,
+    inscription_price: 0,
+    isOrganizer: true,  // l'utilisateur connecté est l'organisateur
+    registeredTeams: [
+      { name: "Team Phoenix",  tag: "PHX" },
+      { name: "Neon Wolves",   tag: "NWF" },
+      { name: "Iron Vanguard", tag: "IVG" },
+      { name: "Storm Riders",  tag: "STR" },
+    ],
+  },
 ]
 
 const PAGE_SIZE = 6
@@ -230,6 +249,7 @@ export default function TournamentsPage() {
       </main>
 
       <TournamentDetailDialog
+        key={selectedTournament?.id}
         tournament={selectedTournament}
         open={!!selectedTournament}
         onOpenChange={(open) => { if (!open) setSelectedTournament(null) }}
