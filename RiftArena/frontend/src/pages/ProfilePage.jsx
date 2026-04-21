@@ -4,7 +4,7 @@ import {
   User, Users, Trophy, LogOut,
   Mail, Calendar, Shield, ChevronRight,
   Check, X, Clock, Eye, EyeOff,
-  CheckCircle, XCircle,
+  CheckCircle, XCircle, UserMinus, Crown,
 } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Badge } from "@/components/ui/badge"
@@ -178,15 +178,19 @@ function InfosTab() {
 
 // ── Tab : Équipe ──────────────────────────────────────────────────────────────
 function EquipeTab() {
-  const starters    = MOCK_TEAM.players.filter((p) => !p.isSubstitute)
-  const substitutes = MOCK_TEAM.players.filter((p) => p.isSubstitute)
+  const [isVisible, setIsVisible]   = useState(MOCK_TEAM.isLookingForPlayers)
+  const [requests, setRequests]     = useState(MOCK_TEAM.pendingRequests)
+  const [myRequests, setMyRequests] = useState(MOCK_MY_REQUESTS)
 
-  // Toggle visibilité (mock local)
-  const [isVisible, setIsVisible]         = useState(MOCK_TEAM.isLookingForPlayers)
-  // Demandes reçues (mock local — capitaine peut accepter/rejeter)
-  const [requests, setRequests]           = useState(MOCK_TEAM.pendingRequests)
-  // Demandes envoyées par l'utilisateur
-  const [myRequests, setMyRequests]       = useState(MOCK_MY_REQUESTS)
+  // Gestion des membres (mock local)
+  const [localPlayers, setLocalPlayers]     = useState(MOCK_TEAM.players)
+  const [captainUsername, setCaptainUsername] = useState(MOCK_TEAM.captain)
+  const [localIsCaptain, setLocalIsCaptain] = useState(MOCK_TEAM.isCaptain)
+  const [kickTarget, setKickTarget]         = useState(null)
+  const [transferTarget, setTransferTarget] = useState(null)
+
+  const starters    = localPlayers.filter((p) => !p.isSubstitute)
+  const substitutes = localPlayers.filter((p) => p.isSubstitute)
 
   function handleAccept(id) {
     setRequests((prev) => prev.filter((r) => r.id !== id))
@@ -203,8 +207,120 @@ function EquipeTab() {
     // TODO: DELETE /api/teams/requests/:requestId
   }
 
+  function handleKick(username) {
+    setLocalPlayers((prev) => prev.filter((p) => p.username !== username))
+    setKickTarget(null)
+    // TODO: DELETE /api/teams/:id/members/:username
+  }
+
+  function handleTransfer(username) {
+    setCaptainUsername(username)
+    setLocalIsCaptain(false)
+    setTransferTarget(null)
+    // TODO: PATCH /api/teams/:id/captain { newCaptain: username }
+  }
+
   function formatDate(iso) {
     return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
+  }
+
+  // Rendu d'une ligne membre avec actions capitaine
+  function MemberRow({ player, dimmed = false }) {
+    const isMe        = player.username === MOCK_USER.username
+    const isCaptainRow = player.username === captainUsername
+    const canAct      = localIsCaptain && !isMe
+
+    if (kickTarget === player.username) {
+      return (
+        <div className="flex items-center justify-between px-5 py-3.5 gap-3 bg-danger/5">
+          <p className="text-sm text-white">
+            Exclure <span className="font-semibold text-danger">@{player.username}</span> de l'équipe ?
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <button onClick={() => setKickTarget(null)} className="text-xs text-text-dim hover:text-white transition-colors">
+              Annuler
+            </button>
+            <button
+              onClick={() => handleKick(player.username)}
+              className="text-xs font-semibold text-white bg-danger hover:bg-danger/80 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              Confirmer
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    if (transferTarget === player.username) {
+      return (
+        <div className="flex items-center justify-between px-5 py-3.5 gap-3 bg-gold/5">
+          <p className="text-sm text-white">
+            Transférer le capitanat à <span className="font-semibold text-gold">@{player.username}</span> ?
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <button onClick={() => setTransferTarget(null)} className="text-xs text-text-dim hover:text-white transition-colors">
+              Annuler
+            </button>
+            <button
+              onClick={() => handleTransfer(player.username)}
+              className="text-xs font-semibold text-white bg-gold hover:bg-gold/80 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              Confirmer
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    return (
+      <div className={["flex items-center justify-between px-5 py-3.5 gap-2", dimmed ? "opacity-70" : ""].join(" ")}>
+        {/* Infos joueur */}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-full bg-surface-2 flex items-center justify-center shrink-0">
+            <User className="size-4 text-text-dim" />
+          </div>
+          <div className="min-w-0">
+            <p className={["text-sm font-semibold truncate", isMe ? "text-gold" : "text-white"].join(" ")}>
+              @{player.username}
+              {isMe && <span className="ml-2 text-xs text-text-dim font-normal">(toi)</span>}
+              {isCaptainRow && !isMe && (
+                <span className="ml-2 inline-flex items-center gap-0.5 text-xs text-gold font-normal">
+                  <Crown className="size-3" /> capitaine
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+
+        {/* Droite : rôle + actions */}
+        <div className="flex items-center gap-2 shrink-0">
+          <span className={["flex items-center gap-1 text-xs font-semibold", ROLE_COLORS[player.role] ?? "text-text-dim"].join(" ")}>
+            <RoleIcon role={player.role} className="w-3.5 h-3.5" style={{ opacity: dimmed ? 0.5 : 1 }} />
+            {player.role}
+          </span>
+
+          {/* Boutons d'action — capitaine uniquement, pas sur soi-même */}
+          {canAct && (
+            <div className="flex items-center gap-1 ml-1">
+              <button
+                onClick={() => { setTransferTarget(player.username); setKickTarget(null) }}
+                className="p-1.5 rounded-md text-text-dim hover:text-gold hover:bg-gold/10 transition-colors"
+                title="Transférer le capitanat"
+              >
+                <Crown className="size-3.5" />
+              </button>
+              <button
+                onClick={() => { setKickTarget(player.username); setTransferTarget(null) }}
+                className="p-1.5 rounded-md text-text-dim hover:text-danger hover:bg-danger/10 transition-colors"
+                title="Exclure de l'équipe"
+              >
+                <UserMinus className="size-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -219,7 +335,7 @@ function EquipeTab() {
         </div>
 
         {/* Toggle visibilité — capitaine uniquement */}
-        {MOCK_TEAM.isCaptain && (
+        {localIsCaptain && (
           <button
             onClick={() => setIsVisible((v) => !v)}
             className={[
@@ -241,26 +357,7 @@ function EquipeTab() {
         <h3 className="text-xs font-semibold text-text-dim uppercase tracking-wide mb-3">Titulaires</h3>
         <div className="flex flex-col divide-y divide-border bg-card border border-border rounded-xl overflow-hidden">
           {starters.map((player) => (
-            <div key={player.username} className="flex items-center justify-between px-5 py-3.5">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-surface-2 flex items-center justify-center">
-                  <User className="size-4 text-text-dim" />
-                </div>
-                <div>
-                  <p className={["text-sm font-semibold", player.username === MOCK_USER.username ? "text-gold" : "text-white"].join(" ")}>
-                    @{player.username}
-                    {player.username === MOCK_USER.username && <span className="ml-2 text-xs text-text-dim font-normal">(toi)</span>}
-                    {player.username === MOCK_TEAM.captain && player.username !== MOCK_USER.username && (
-                      <span className="ml-2 text-xs text-gold font-normal">capitaine</span>
-                    )}
-                  </p>
-                </div>
-              </div>
-              <span className={["flex items-center gap-1 text-xs font-semibold", ROLE_COLORS[player.role] ?? "text-foreground"].join(" ")}>
-                <RoleIcon role={player.role} className="w-3.5 h-3.5" />
-                {player.role}
-              </span>
-            </div>
+            <MemberRow key={player.username} player={player} />
           ))}
         </div>
       </div>
@@ -271,25 +368,14 @@ function EquipeTab() {
           <h3 className="text-xs font-semibold text-text-dim uppercase tracking-wide mb-3">Remplaçants</h3>
           <div className="flex flex-col divide-y divide-border bg-card border border-border rounded-xl overflow-hidden">
             {substitutes.map((player) => (
-              <div key={player.username} className="flex items-center justify-between px-5 py-3.5 opacity-70">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-surface-2 flex items-center justify-center">
-                    <User className="size-4 text-text-dim" />
-                  </div>
-                  <p className="text-sm text-white">@{player.username}</p>
-                </div>
-                <span className="flex items-center gap-1 text-xs font-semibold text-text-dim">
-                  <RoleIcon role={player.role} className="w-3.5 h-3.5 opacity-50" />
-                  {player.role}
-                </span>
-              </div>
+              <MemberRow key={player.username} player={player} dimmed />
             ))}
           </div>
         </div>
       )}
 
       {/* Demandes reçues — capitaine uniquement (RG-014) */}
-      {MOCK_TEAM.isCaptain && (
+      {localIsCaptain && (
         <div>
           <h3 className="text-xs font-semibold text-text-dim uppercase tracking-wide mb-3">
             Demandes reçues
@@ -408,7 +494,7 @@ function EquipeTab() {
       ) : null}
 
       {/* Mes demandes envoyées — joueurs sans capitanat */}
-      {!MOCK_TEAM.isCaptain && (
+      {!localIsCaptain && (
         <div>
           <h3 className="text-xs font-semibold text-text-dim uppercase tracking-wide mb-3">Mes demandes envoyées</h3>
 
