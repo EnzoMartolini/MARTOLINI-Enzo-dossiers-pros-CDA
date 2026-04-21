@@ -4,7 +4,7 @@ import {
   User, Users, Trophy, LogOut,
   Mail, Calendar, Shield, ChevronRight,
   Check, X, Clock, Eye, EyeOff,
-  CheckCircle, XCircle, UserMinus, Crown,
+  CheckCircle, XCircle, UserMinus, Crown, ArrowDown, Plus,
 } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Badge } from "@/components/ui/badge"
@@ -220,6 +220,20 @@ function EquipeTab() {
     // TODO: PATCH /api/teams/:id/captain { newCaptain: username }
   }
 
+  function handleBench(username) {
+    setLocalPlayers((prev) =>
+      prev.map((p) => p.username === username ? { ...p, isSubstitute: true } : p)
+    )
+    // TODO: PATCH /api/teams/:id/members/:username { isSubstitute: true }
+  }
+
+  function handlePromote(username) {
+    setLocalPlayers((prev) =>
+      prev.map((p) => p.username === username ? { ...p, isSubstitute: false } : p)
+    )
+    // TODO: PATCH /api/teams/:id/members/:username { isSubstitute: false }
+  }
+
   function formatDate(iso) {
     return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
   }
@@ -294,21 +308,55 @@ function EquipeTab() {
 
         {/* Droite : rôle + actions */}
         <div className="flex items-center gap-2 shrink-0">
-          <span className={["flex items-center gap-1 text-xs font-semibold", ROLE_COLORS[player.role] ?? "text-text-dim"].join(" ")}>
-            <RoleIcon role={player.role} className="w-3.5 h-3.5" style={{ opacity: dimmed ? 0.5 : 1 }} />
-            {player.role}
-          </span>
+          {player.isSubstitute ? (
+            /* Remplaçant : label "Remplaçant" + icône du poste si connu */
+            <span className="flex items-center gap-1 text-xs font-semibold text-text-dim">
+              {player.role && player.role !== "Remplaçant" && (
+                <RoleIcon role={player.role} className="w-3.5 h-3.5 opacity-50" />
+              )}
+              Remplaçant
+            </span>
+          ) : (
+            /* Titulaire : affiche le rôle réel */
+            <span className={["flex items-center gap-1 text-xs font-semibold", ROLE_COLORS[player.role] ?? "text-text-dim"].join(" ")}>
+              <RoleIcon role={player.role} className="w-3.5 h-3.5" />
+              {player.role}
+            </span>
+          )}
 
           {/* Boutons d'action — capitaine uniquement, pas sur soi-même */}
           {canAct && (
             <div className="flex items-center gap-1 ml-1">
-              <button
-                onClick={() => { setTransferTarget(player.username); setKickTarget(null) }}
-                className="p-1.5 rounded-md text-text-dim hover:text-gold hover:bg-gold/10 transition-colors"
-                title="Transférer le capitanat"
-              >
-                <Crown className="size-3.5" />
-              </button>
+              {!player.isSubstitute ? (
+                <>
+                  {/* Titulaire → mettre sur le banc */}
+                  <button
+                    onClick={() => handleBench(player.username)}
+                    className="p-1.5 rounded-md text-text-dim hover:text-warning hover:bg-warning/10 transition-colors"
+                    title="Mettre sur le banc"
+                  >
+                    <ArrowDown className="size-3.5" />
+                  </button>
+                  {/* Transférer le capitanat */}
+                  <button
+                    onClick={() => { setTransferTarget(player.username); setKickTarget(null) }}
+                    className="p-1.5 rounded-md text-text-dim hover:text-gold hover:bg-gold/10 transition-colors"
+                    title="Transférer le capitanat"
+                  >
+                    <Crown className="size-3.5" />
+                  </button>
+                </>
+              ) : (
+                /* Remplaçant → promouvoir dans le roster actif */
+                <button
+                  onClick={() => handlePromote(player.username)}
+                  className="p-1.5 rounded-md text-text-dim hover:text-success hover:bg-success/10 transition-colors"
+                  title="Ajouter au roster actif"
+                >
+                  <Plus className="size-3.5" />
+                </button>
+              )}
+              {/* Exclure de l'équipe — disponible pour tous */}
               <button
                 onClick={() => { setKickTarget(player.username); setTransferTarget(null) }}
                 className="p-1.5 rounded-md text-text-dim hover:text-danger hover:bg-danger/10 transition-colors"
