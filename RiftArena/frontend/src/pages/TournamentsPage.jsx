@@ -133,13 +133,18 @@ export default function TournamentsPage() {
   const [activeFilter, setActiveFilter] = useState("ALL")
   const [page, setPage] = useState(1)
   const [selectedTournament, setSelectedTournament] = useState(null)
+  const [initialTab, setInitialTab] = useState("info")
   const [createOpen, setCreateOpen] = useState(false)
 
   useEffect(() => {
-    const id = location.state?.openTournamentId
+    const id  = location.state?.openTournamentId
+    const tab = location.state?.openTab ?? "info"
     if (id) {
       const t = MOCK_TOURNAMENTS.find((t) => t.id === id)
-      if (t) setSelectedTournament(t)
+      if (t) {
+        setSelectedTournament(t)
+        setInitialTab(tab)
+      }
     }
   }, [])
 
@@ -261,7 +266,8 @@ export default function TournamentsPage() {
         key={selectedTournament?.id}
         tournament={selectedTournament}
         open={!!selectedTournament}
-        onOpenChange={(open) => { if (!open) setSelectedTournament(null) }}
+        onOpenChange={(open) => { if (!open) { setSelectedTournament(null); setInitialTab("info") } }}
+        initialTab={initialTab}
       />
 
       <CreateTournamentDialog open={createOpen} onOpenChange={setCreateOpen} />

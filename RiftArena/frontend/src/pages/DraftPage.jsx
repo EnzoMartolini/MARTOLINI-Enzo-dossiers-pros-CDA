@@ -12,7 +12,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
-import { ArrowLeft, Search } from "lucide-react"
+import { ArrowLeft, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import RoleIcon from "@/components/ui/RoleIcon"
@@ -84,21 +84,22 @@ function getPhaseLabel(step) {
 }
 
 // ── BanSlot ───────────────────────────────────────────────────────────────────
-function BanSlot({ champion, isActive, team }) {
+// champion : string = champion banni | null + filled = ban raté (croix) | undefined = slot vide
+function BanSlot({ champion, filled, isActive, team }) {
   const activeRing = team === "blue" ? "ring-2 ring-blue-400 animate-pulse" : "ring-2 ring-red-400 animate-pulse"
   const border     = team === "blue" ? "border-blue-500/40" : "border-red-500/40"
 
   return (
-    <div
-      className={["w-10 h-10 rounded shrink-0 overflow-hidden", isActive ? activeRing : ""].join(" ")}
-    >
+    <div className={["w-10 h-10 rounded shrink-0 overflow-hidden", isActive ? activeRing : ""].join(" ")}>
       {champion ? (
-        <img
-          src={champImg(champion)}
-          alt={champion}
-          className="w-full h-full object-cover grayscale opacity-50"
-        />
+        <img src={champImg(champion)} alt={champion} className="w-full h-full object-cover grayscale opacity-50" />
+      ) : filled ? (
+        // Ban raté : croix blanche
+        <div className={["w-full h-full border-2 bg-surface-2 rounded flex items-center justify-center", border].join(" ")}>
+          <X className="w-4 h-4 text-white/70" />
+        </div>
       ) : (
+        // Slot pas encore atteint
         <div className={["w-full h-full border-2 bg-surface-2 rounded", border].join(" ")} />
       )}
     </div>
@@ -185,7 +186,8 @@ function TeamPanel({ team, name, tag, bans, picks, players, activeBanIdx, active
           {Array.from({ length: 5 }).map((_, i) => (
             <BanSlot
               key={i}
-              champion={bans[i] ?? null}
+              champion={bans[i]}
+              filled={i < bans.length}
               isActive={activeBanIdx === i}
               team={team}
             />
@@ -263,13 +265,34 @@ export default function DraftPage() {
   const activeBluePickIdx = current?.team === "blue" && current?.action === "pick" ? bluePicks.length : -1
   const activeRedPickIdx  = current?.team === "red"  && current?.action === "pick" ? redPicks.length  : -1
 
-  // Timer
+  // Effet 1 : countdown — reset à 30 à chaque nouveau step
   useEffect(() => {
     if (isDone) return
     setTimer(30)
     const interval = setInterval(() => setTimer((t) => Math.max(0, t - 1)), 1000)
     return () => clearInterval(interval)
   }, [step, isDone])
+
+  // Effet 2 : auto-skip quand le timer atteint 0 (séparé pour éviter les appels setState imbriqués)
+  useEffect(() => {
+    if (isDone || timer > 0) return
+    if (current?.action === "ban") {
+      // Ban raté : on marque le slot vide (null) et on avance dans la séquence
+      if (current.team === "blue") setBlueBans((p) => [...p, null])
+      else                         setRedBans((p)  => [...p, null])
+    } else if (current?.action === "pick") {
+      // Pick forcé : champion aléatoire parmi les disponibles
+      const available = CHAMPIONS.filter((c) => !usedSet.has(c))
+      const random    = available[Math.floor(Math.random() * available.length)]
+      if (random) {
+        if (current.team === "blue") setBluePicks((p) => [...p, random])
+        else                         setRedPicks((p)  => [...p, random])
+      }
+    }
+    setPending(null)
+    setStep((s) => s + 1)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timer])
 
   // TODO WebSocket : remplacer par socket.emit('draft:action', { step, champion })
   const dispatchAction = useCallback((champion) => {
@@ -329,15 +352,7 @@ export default function DraftPage() {
           {isDone && <span className="text-sm font-bold text-gold">Draft terminée !</span>}
         </div>
 
-        {/* Timer */}
-        <div className={[
-          "w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold text-sm",
-          timer <= 5  ? "border-danger text-danger"
-            : timer <= 10 ? "border-warning text-warning"
-            : "border-border text-white",
-        ].join(" ")}>
-          {isDone ? "✓" : timer}
-        </div>
+        <div className="w-24" />
       </div>
 
       {/* ── Corps ── */}
@@ -359,6 +374,20 @@ export default function DraftPage() {
 
         {/* ── Centre ── */}
         <div className="flex-1 flex flex-col gap-2 min-w-0">
+
+          {/* Timer central */}
+          {!isDone && (
+            <div className="flex justify-center shrink-0">
+              <div className={[
+                "w-20 h-20 rounded-full border-4 flex items-center justify-center font-black text-4xl transition-colors",
+                timer <= 5  ? "border-danger text-danger animate-pulse"
+                  : timer <= 10 ? "border-warning text-warning"
+                  : "border-border text-white",
+              ].join(" ")}>
+                {timer}
+              </div>
+            </div>
+          )}
 
           {/* Aperçu champion sélectionné + bouton confirmer */}
           <div className={[
