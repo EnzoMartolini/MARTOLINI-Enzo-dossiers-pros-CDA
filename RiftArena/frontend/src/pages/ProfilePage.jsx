@@ -115,6 +115,20 @@ function Sidebar({ activeTab, onTabChange }) {
 }
 
 // ── Tab : Informations ────────────────────────────────────────────────────────
+function LolIcon({ className }) {
+  return (
+    <img
+      src="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-champ-select/global/default/svg/icon-lol.svg"
+      alt="League of Legends"
+      className={className}
+      style={{ objectFit: "contain", opacity: 0.7 }}
+      onError={(e) => {
+        e.target.src = "https://ddragon.leagueoflegends.com/cdn/14.24.1/img/profileicon/29.png"
+      }}
+    />
+  )
+}
+
 function InfosTab() {
   function formatDate(iso) {
     return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })
@@ -141,10 +155,11 @@ function InfosTab() {
       {/* Détails */}
       <div className="flex flex-col divide-y divide-border bg-card border border-border rounded-xl overflow-hidden">
         {[
-          { icon: User,     label: "Nom complet", value: `${MOCK_USER.firstName} ${MOCK_USER.lastName}` },
-          { icon: Shield,   label: "Pseudo",      value: `@${MOCK_USER.username}` },
-          { icon: Mail,     label: "Email",        value: MOCK_USER.email },
-          { icon: Calendar, label: "Membre depuis", value: formatDate(MOCK_USER.createdAt) },
+          { icon: User,      label: "Nom complet",   value: `${MOCK_USER.firstName} ${MOCK_USER.lastName}` },
+          { icon: Shield,    label: "Pseudo",        value: `@${MOCK_USER.username}` },
+          { icon: LolIcon,   label: "Nom invocateur",  value: MOCK_USER.riotName },
+          { icon: Mail,      label: "Email",         value: MOCK_USER.email },
+          { icon: Calendar,  label: "Membre depuis", value: formatDate(MOCK_USER.createdAt) },
         ].map(({ icon: Icon, label, value }) => (
           <div key={label} className="flex items-center justify-between px-5 py-3.5">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">

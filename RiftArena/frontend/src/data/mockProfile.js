@@ -3,6 +3,7 @@ export const MOCK_USER = {
   firstName: "Hugo",
   lastName: "Moreskh",
   email: "hugo.moreskh@laplateforme.io",
+  riotName: "ShadowRift#EUW1",
   createdAt: "2024-11-15",
   stats: {
     tournamentsPlayed: 8,
