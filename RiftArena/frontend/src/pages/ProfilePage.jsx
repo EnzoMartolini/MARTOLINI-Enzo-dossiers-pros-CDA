@@ -10,7 +10,7 @@ import Navbar from "@/components/Navbar"
 import { Badge } from "@/components/ui/badge"
 import RoleIcon from "@/components/ui/RoleIcon"
 import TournamentDetailDialog from "@/components/TournamentDetailDialog"
-import { MOCK_USER, MOCK_TEAM, MOCK_MY_REQUESTS, MOCK_REGISTRATIONS } from "@/data/mockProfile"
+import { MOCK_USER, MOCK_TEAM, MOCK_MY_REQUESTS, MOCK_REGISTRATIONS, MOCK_TEAM_STATS } from "@/data/mockProfile"
 import { useAuth } from "@/contexts/AuthContext"
 
 // ── Mock tournaments (reprend les mêmes données) ──────────────────────────────
@@ -347,6 +347,65 @@ function EquipeTab() {
           )}
         </div>
       )}
+
+      {/* Stats en tournoi */}
+      {MOCK_TEAM_STATS ? (
+        <div>
+          <h3 className="text-xs font-semibold text-text-dim uppercase tracking-wide mb-3">
+            Statistiques en tournoi
+          </h3>
+
+          {/* Chiffres clés */}
+          <div className="grid grid-cols-4 gap-3 mb-4">
+            {[
+              { label: "Tournois",   value: MOCK_TEAM_STATS.tournamentsPlayed },
+              { label: "Titres",     value: MOCK_TEAM_STATS.wins,        color: "text-gold"    },
+              { label: "Matchs W",   value: MOCK_TEAM_STATS.matchWins,   color: "text-success" },
+              { label: "Matchs L",   value: MOCK_TEAM_STATS.matchLosses, color: "text-danger"  },
+            ].map(({ label, value, color }) => (
+              <div key={label} className="bg-card border border-border rounded-xl p-3 text-center">
+                <p className={["text-2xl font-black", color ?? "text-white"].join(" ")}>{value}</p>
+                <p className="text-[10px] text-text-dim mt-0.5">{label}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Meilleur résultat */}
+          <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-gold/10 border border-gold/30 mb-3">
+            <span className="text-xs text-gold/80">Meilleur résultat</span>
+            <span className="text-sm font-bold text-gold">{MOCK_TEAM_STATS.bestFinish}</span>
+          </div>
+
+          {/* Historique détaillé */}
+          <div className="flex flex-col divide-y divide-border bg-card border border-border rounded-xl overflow-hidden">
+            {MOCK_TEAM_STATS.history.map((t) => (
+              <div key={t.id} className="flex items-center justify-between px-5 py-3.5 gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm text-white font-medium truncate">{t.nom}</p>
+                  <p className="text-xs text-text-dim mt-0.5">
+                    {new Date(t.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}
+                    {t.cashprize && (
+                      <span className="ml-2 text-gold">+{t.cashprize} €</span>
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-xs text-text-dim">{t.matchW}W {t.matchL}L</span>
+                  <span className={[
+                    "text-xs font-semibold px-2 py-0.5 rounded-full border",
+                    t.result === "winner"   ? "text-gold    border-gold/30    bg-gold/10"    :
+                    t.result === "finalist" ? "text-hextech border-hextech/30 bg-hextech/10" :
+                    t.result === "semi"     ? "text-teal    border-teal/30    bg-teal/10"    :
+                                             "text-text-dim border-border     bg-surface-2"  ,
+                  ].join(" ")}>
+                    {t.finish}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {/* Mes demandes envoyées — joueurs sans capitanat */}
       {!MOCK_TEAM.isCaptain && (

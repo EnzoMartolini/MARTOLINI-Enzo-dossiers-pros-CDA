@@ -41,3 +41,45 @@ export const MOCK_MY_REQUESTS = []
 export const MOCK_REGISTRATIONS = [
   { tournamentId: 5, tournamentName: "Rift Cup #2",  status: "PENDING",   registeredAt: "2025-04-15T10:00:00" },
 ]
+
+// Statistiques de l'équipe en tournoi (null = aucun tournoi joué)
+export const MOCK_TEAM_STATS = {
+  tournamentsPlayed: 3,
+  wins:              1,   // tournois remportés
+  matchWins:         8,
+  matchLosses:       3,
+  bestFinish:        "Vainqueur",
+  // Historique détaillé par tournoi
+  history: [
+    {
+      id:       1,
+      nom:      "Rift Cup #1",
+      date:     "2025-01-10",
+      result:   "winner",   // "winner" | "finalist" | "semi" | "quarter" | "eliminated"
+      finish:   "Vainqueur 🏆",
+      matchW:   3,
+      matchL:   0,
+      cashprize: 200,
+    },
+    {
+      id:       4,
+      nom:      "Gold Series S1",
+      date:     "2025-02-01",
+      result:   "semi",
+      finish:   "Demi-finale",
+      matchW:   3,
+      matchL:   1,
+      cashprize: null,
+    },
+    {
+      id:       8,
+      nom:      "Diamond Rush",
+      date:     "2025-02-14",
+      result:   "eliminated",
+      finish:   "Quarts de finale",
+      matchW:   2,
+      matchL:   2,
+      cashprize: null,
+    },
+  ],
+}
