@@ -23,7 +23,7 @@ function TeamCard({ team, onApply }) {
   const allRoles = ROLES
 
   return (
-    <div className="bg-card border border-border rounded-xl p-5 flex flex-col gap-4 hover:border-gold/40 transition-colors">
+    <div onClick={() => onApply(team)} className="bg-card border border-border rounded-xl p-5 flex flex-col gap-4 hover:border-gold/40 transition-colors cursor-pointer">
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div>
@@ -78,7 +78,7 @@ function TeamCard({ team, onApply }) {
       {/* Action */}
       <div className="pt-2 border-t border-border mt-auto">
         <button
-          onClick={() => onApply(team)}
+          type="button"
           className="text-xs text-gold hover:text-gold-light transition-colors"
         >
           Postuler →
