@@ -1,4 +1,4 @@
-import { matchTop, matchCenterY, buildConnectorPaths, MW, MH, BASE_SLOT, CG } from "@/utils/bracket"
+import { matchTop, buildConnectorPaths, MW, MH, BASE_SLOT, CG } from "@/utils/bracket"
 
 const LAUNCH_H = 26
 

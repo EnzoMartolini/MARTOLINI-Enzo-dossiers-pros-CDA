@@ -35,4 +35,21 @@ export default defineConfig([
       globals: { ...globals.browser, ...globals.node },
     },
   },
+  // Globals Vitest pour les fichiers de test
+  {
+    files: ['**/*.test.js', '**/*.test.jsx'],
+    languageOptions: {
+      globals: {
+        describe: 'readonly',
+        it:       'readonly',
+        test:     'readonly',
+        expect:   'readonly',
+        beforeAll:  'readonly',
+        afterAll:   'readonly',
+        beforeEach: 'readonly',
+        afterEach:  'readonly',
+        vi: 'readonly',
+      },
+    },
+  },
 ])
