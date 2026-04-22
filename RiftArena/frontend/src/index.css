@@ -148,6 +148,27 @@
         cursor: pointer;
     }
 
+    /* Scrollbar sombre — webkit */
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: rgba(105, 122, 155, 0.35);
+        border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: rgba(105, 122, 155, 0.6);
+    }
+    /* Firefox */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(105, 122, 155, 0.35) transparent;
+    }
+
     /* Supprime les flèches des inputs number */
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
