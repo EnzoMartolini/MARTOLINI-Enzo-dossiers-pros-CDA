@@ -3,3 +3,5 @@ dist/
 .env
 .env.local
 .DS_Store
+# Ancien dossier — supprimer manuellement après fermeture de VS Code
+RiftArena/

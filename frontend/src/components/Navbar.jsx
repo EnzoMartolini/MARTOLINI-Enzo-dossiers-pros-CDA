@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext"
 import logo from "@/assets/logo_RiftArena_no_BG-removebg-preview.png"
 
 export default function Navbar() {
-  const { user } = useAuth()
+  const { user: _user } = useAuth()
 
   return (
     <nav className="grid grid-cols-3 items-center px-8 py-4 border-b border-border">

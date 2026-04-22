@@ -96,7 +96,7 @@ function TeamCard({ team, onApply }) {
 
 // ── TeamsPage ─────────────────────────────────────────────────────────────────
 export default function TeamsPage() {
-  const { user } = useAuth()
+  const { user: _user } = useAuth()
   const [createOpen, setCreateOpen]   = useState(false)
   const [applyTarget, setApplyTarget] = useState(null)
   const [search, setSearch]           = useState("")

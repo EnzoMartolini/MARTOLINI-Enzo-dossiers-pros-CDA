@@ -1,5 +1,3 @@
-import logo from "@/assets/logo_RiftArena_no_BG-removebg-preview.png"
-
 export default function RiftArenaLogo() {
   return (
     <div className="flex items-center justify-center gap-2 mb-8">

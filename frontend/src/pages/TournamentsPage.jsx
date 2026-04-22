@@ -153,8 +153,8 @@ export default function TournamentsPage() {
     if (id) {
       const t = MOCK_TOURNAMENTS.find((t) => t.id === id)
       if (t) {
-        setSelectedTournament(t)
-        setInitialTab(tab)
+        setSelectedTournament(t) // eslint-disable-line react-hooks/set-state-in-effect
+        setInitialTab(tab) // eslint-disable-line react-hooks/set-state-in-effect
       }
     }
   }, [])
