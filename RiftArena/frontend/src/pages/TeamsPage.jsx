@@ -22,8 +22,19 @@ const ROLE_COLORS = {
 function TeamCard({ team, onApply }) {
   const allRoles = ROLES
 
+  function handleKeyDown(e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onApply(team) }
+  }
+
   return (
-    <div onClick={() => onApply(team)} className="bg-card border border-border rounded-xl p-5 flex flex-col gap-4 hover:border-gold/40 transition-colors cursor-pointer">
+    <article
+      onClick={() => onApply(team)}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-label={`Voir l'équipe ${team.name} [${team.tag}]`}
+      className="bg-card border border-border rounded-xl p-5 flex flex-col gap-4 hover:border-gold/40 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+    >
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div>
@@ -77,14 +88,9 @@ function TeamCard({ team, onApply }) {
 
       {/* Action */}
       <div className="pt-2 border-t border-border mt-auto">
-        <button
-          type="button"
-          className="text-xs text-gold hover:text-gold-light transition-colors"
-        >
-          Postuler →
-        </button>
+        <span className="text-xs text-gold" aria-hidden="true">Postuler →</span>
       </div>
-    </div>
+    </article>
   )
 }
 
@@ -146,13 +152,14 @@ export default function TeamsPage() {
             />
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Filtrer par rôle">
             {["ALL", ...ROLES].map((role) => (
               <button
                 key={role}
                 onClick={() => setRoleFilter(role)}
+                aria-pressed={roleFilter === role}
                 className={[
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border",
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
                   roleFilter === role
                     ? role === "ALL"
                       ? "bg-gold text-background border-gold"
@@ -161,7 +168,7 @@ export default function TeamsPage() {
                 ].join(" ")}
               >
                 {role !== "ALL" && (
-                  <RoleIcon role={role} className="w-3.5 h-3.5" />
+                  <RoleIcon role={role} className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
                 {role === "ALL" ? "Tous les rôles" : role}
               </button>
@@ -175,11 +182,13 @@ export default function TeamsPage() {
         </p>
 
         {filtered.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <ul role="list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 list-none p-0 m-0">
             {filtered.map((team) => (
-              <TeamCard key={team.id} team={team} onApply={setApplyTarget} />
+              <li key={team.id}>
+                <TeamCard team={team} onApply={setApplyTarget} />
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
           <div className="flex flex-col items-center justify-center py-24 text-center">
             <Users className="size-12 text-text-dim mb-4" />

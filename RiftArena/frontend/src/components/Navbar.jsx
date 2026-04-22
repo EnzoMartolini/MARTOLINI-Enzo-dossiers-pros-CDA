@@ -12,7 +12,7 @@ export default function Navbar() {
     <nav className="grid grid-cols-3 items-center px-8 py-4 border-b border-border">
       {/* Logo — gauche */}
       <Link to="/" className="flex items-center gap-2 justify-self-start">
-        <img src={logo} alt="logo" className="h-9 w-9 object-contain scale-150 origin-left" />
+        <img src={logo} alt="RiftArena logo" className="h-9 w-9 object-contain scale-150 origin-left" />
         <span
           className="text-[18px] font-bold tracking-widest"
           style={{ fontFamily: "'Cinzel Decorative', serif" }}

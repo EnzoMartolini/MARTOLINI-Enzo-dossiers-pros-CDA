@@ -347,37 +347,41 @@ function EquipeTab() {
                   {/* Titulaire → mettre sur le banc */}
                   <button
                     onClick={() => handleBench(player.username)}
-                    className="p-1.5 rounded-md text-text-dim hover:text-warning hover:bg-warning/10 transition-colors"
+                    className="p-1.5 rounded-md text-text-dim hover:text-warning hover:bg-warning/10 transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+                    aria-label={`Mettre ${player.username} sur le banc`}
                     title="Mettre sur le banc"
                   >
-                    <ArrowDown className="size-3.5" />
+                    <ArrowDown className="size-3.5" aria-hidden="true" />
                   </button>
                   {/* Transférer le capitanat */}
                   <button
                     onClick={() => { setTransferTarget(player.username); setKickTarget(null) }}
-                    className="p-1.5 rounded-md text-text-dim hover:text-gold hover:bg-gold/10 transition-colors"
+                    className="p-1.5 rounded-md text-text-dim hover:text-gold hover:bg-gold/10 transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+                    aria-label={`Transférer le capitanat à ${player.username}`}
                     title="Transférer le capitanat"
                   >
-                    <Crown className="size-3.5" />
+                    <Crown className="size-3.5" aria-hidden="true" />
                   </button>
                 </>
               ) : (
                 /* Remplaçant → promouvoir dans le roster actif */
                 <button
                   onClick={() => handlePromote(player.username)}
-                  className="p-1.5 rounded-md text-text-dim hover:text-success hover:bg-success/10 transition-colors"
+                  className="p-1.5 rounded-md text-text-dim hover:text-success hover:bg-success/10 transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+                  aria-label={`Promouvoir ${player.username} dans le roster actif`}
                   title="Ajouter au roster actif"
                 >
-                  <Plus className="size-3.5" />
+                  <Plus className="size-3.5" aria-hidden="true" />
                 </button>
               )}
               {/* Exclure de l'équipe — disponible pour tous */}
               <button
                 onClick={() => { setKickTarget(player.username); setTransferTarget(null) }}
-                className="p-1.5 rounded-md text-text-dim hover:text-danger hover:bg-danger/10 transition-colors"
+                className="p-1.5 rounded-md text-text-dim hover:text-danger hover:bg-danger/10 transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+                aria-label={`Exclure ${player.username} de l'équipe`}
                 title="Exclure de l'équipe"
               >
-                <UserMinus className="size-3.5" />
+                <UserMinus className="size-3.5" aria-hidden="true" />
               </button>
             </div>
           )}
@@ -401,15 +405,16 @@ function EquipeTab() {
         {localIsCaptain && (
           <button
             onClick={() => setIsVisible((v) => !v)}
+            aria-pressed={isVisible}
+            aria-label={isVisible ? "Masquer l'équipe de la liste publique" : "Afficher l'équipe dans la liste publique"}
             className={[
-              "flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors shrink-0",
+              "flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
               isVisible
                 ? "border-success/40 bg-success/10 text-success hover:bg-success/20"
                 : "border-border bg-surface-2 text-text-dim hover:border-text-dim hover:text-white",
             ].join(" ")}
-            title={isVisible ? "Masquer l'équipe de la liste publique" : "Afficher l'équipe dans la liste publique"}
           >
-            {isVisible ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+            {isVisible ? <Eye className="size-3.5" aria-hidden="true" /> : <EyeOff className="size-3.5" aria-hidden="true" />}
             {isVisible ? "Visible" : "Masquée"}
           </button>
         )}

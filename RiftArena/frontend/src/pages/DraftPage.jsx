@@ -220,7 +220,7 @@ function ChampionCard({ name, used, selected, onClick }) {
       onClick={() => !used && onClick(name)}
       disabled={used}
       className={[
-        "flex flex-col items-center gap-1 p-1 rounded-lg transition-all focus:outline-none",
+        "flex flex-col items-center gap-1 p-1 rounded-lg transition-all focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
         used     ? "opacity-25 cursor-not-allowed grayscale"
           : selected ? "ring-2 ring-gold bg-gold/10 scale-105"
           : "hover:ring-2 hover:ring-gold/50 hover:bg-surface-2 hover:scale-105",
@@ -333,9 +333,10 @@ export default function DraftPage() {
       <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-surface shrink-0">
         <button
           onClick={() => navigate("/tournois", { state: { openTournamentId: tournamentId } })}
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-white transition-colors"
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none rounded"
+          aria-label="Retour au bracket du tournoi"
         >
-          <ArrowLeft className="size-4" />
+          <ArrowLeft className="size-4" aria-hidden="true" />
           Retour au bracket
         </button>
 
@@ -378,12 +379,18 @@ export default function DraftPage() {
           {/* Timer central */}
           {!isDone && (
             <div className="flex justify-center shrink-0">
-              <div className={[
-                "w-20 h-20 rounded-full border-4 flex items-center justify-center font-black text-4xl transition-colors",
-                timer <= 5  ? "border-danger text-danger animate-pulse"
-                  : timer <= 10 ? "border-warning text-warning"
-                  : "border-border text-white",
-              ].join(" ")}>
+              <div
+                role="timer"
+                aria-live="polite"
+                aria-atomic="true"
+                aria-label={`Temps restant : ${timer} secondes`}
+                className={[
+                  "w-20 h-20 rounded-full border-4 flex items-center justify-center font-black text-4xl transition-colors",
+                  timer <= 5  ? "border-danger text-danger animate-pulse"
+                    : timer <= 10 ? "border-warning text-warning"
+                    : "border-border text-white",
+                ].join(" ")}
+              >
                 {timer}
               </div>
             </div>
@@ -431,8 +438,9 @@ export default function DraftPage() {
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
             <button
               onClick={() => setRoleFilter("ALL")}
+              aria-pressed={roleFilter === "ALL"}
               className={[
-                "px-3 py-1 rounded-full text-xs font-medium border transition-colors",
+                "px-3 py-1 rounded-full text-xs font-medium border transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
                 roleFilter === "ALL"
                   ? "bg-gold text-background border-gold"
                   : "border-border text-muted-foreground hover:text-white hover:border-text-dim",
@@ -444,14 +452,15 @@ export default function DraftPage() {
               <button
                 key={role}
                 onClick={() => setRoleFilter(role)}
+                aria-pressed={roleFilter === role}
                 className={[
-                  "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors",
+                  "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
                   roleFilter === role
                     ? "bg-surface-2 text-white border-gold"
                     : "border-border text-muted-foreground hover:text-white hover:border-text-dim",
                 ].join(" ")}
               >
-                <RoleIcon role={role} className="w-3.5 h-3.5" />
+                <RoleIcon role={role} className="w-3.5 h-3.5" aria-hidden="true" />
                 {role}
               </button>
             ))}

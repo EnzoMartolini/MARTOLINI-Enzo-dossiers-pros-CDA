@@ -74,8 +74,8 @@ function PlayerDetailDialog({ player, onClose }) {
               </div>
             </div>
           </div>
-          <button onClick={onClose} className="text-text-dim hover:text-white transition-colors">
-            <X className="size-5" />
+          <button onClick={onClose} aria-label="Fermer" className="text-text-dim hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none rounded">
+            <X className="size-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -185,10 +185,18 @@ function PlayerCard({ player, onClick }) {
   const rankColor = RANK_COLORS[player.rank] ?? {}
   const wr = winRate(player.wins, player.losses)
 
+  function handleKeyDown(e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(player) }
+  }
+
   return (
-    <div
+    <article
       onClick={() => onClick(player)}
-      className="bg-card border border-border rounded-xl p-4 flex flex-col gap-3 hover:border-gold/40 transition-colors cursor-pointer"
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-label={`Voir le profil de ${player.username}, ${player.role}, ${player.rank}${player.division ? " " + player.division : ""}`}
+      className="bg-card border border-border rounded-xl p-4 flex flex-col gap-3 hover:border-gold/40 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
     >
       {/* Header */}
       <div className="flex items-center gap-3">
@@ -238,7 +246,7 @@ function PlayerCard({ player, onClick }) {
           Cherche équipe
         </span>
       )}
-    </div>
+    </article>
   )
 }
 
@@ -293,27 +301,29 @@ export default function PlayersPage() {
             {search && (
               <button
                 onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-dim hover:text-white"
+                aria-label="Effacer la recherche"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-dim hover:text-white focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none rounded"
               >
-                <X className="size-4" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             )}
           </div>
 
           {/* Role pills + Rank dropdown + LFT toggle */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Filtrer par rôle">
             {ROLES.map((role) => (
               <button
                 key={role}
                 onClick={() => toggleRole(role)}
+                aria-pressed={roleFilter === role}
                 className={[
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors",
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
                   roleFilter === role
                     ? `${ROLE_COLORS[role]} border-current`
                     : "text-text-dim bg-surface-2 border-border hover:border-gold/40",
                 ].join(" ")}
               >
-                <RoleIcon role={role} className="w-3.5 h-3.5" />
+                <RoleIcon role={role} className="w-3.5 h-3.5" aria-hidden="true" />
                 {role}
               </button>
             ))}
@@ -322,15 +332,18 @@ export default function PlayersPage() {
             <div className="relative">
               <button
                 onClick={() => setRankOpen((o) => !o)}
+                aria-haspopup="listbox"
+                aria-expanded={rankOpen}
+                aria-label={rankFilter ? `Rang sélectionné : ${rankFilter}` : "Filtrer par rang"}
                 className={[
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors",
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
                   rankFilter
                     ? `${RANK_COLORS[rankFilter]?.text} ${RANK_COLORS[rankFilter]?.bg} ${RANK_COLORS[rankFilter]?.border}`
                     : "text-text-dim bg-surface-2 border-border hover:border-gold/40",
                 ].join(" ")}
               >
                 {rankFilter ?? "Rang"}
-                {rankOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                {rankOpen ? <ChevronUp className="size-3" aria-hidden="true" /> : <ChevronDown className="size-3" aria-hidden="true" />}
               </button>
               {rankOpen && (
                 <div className="absolute top-full mt-1 left-0 z-20 bg-card border border-border rounded-xl overflow-hidden shadow-xl min-w-[140px]">
@@ -355,8 +368,9 @@ export default function PlayersPage() {
 
             <button
               onClick={() => setLookingForTeam((v) => !v)}
+              aria-pressed={lookingForTeam}
               className={[
-                "px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors",
+                "px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
                 lookingForTeam
                   ? "text-hextech bg-hextech/10 border-hextech/30"
                   : "text-text-dim bg-surface-2 border-border hover:border-gold/40",
@@ -368,9 +382,10 @@ export default function PlayersPage() {
             {(roleFilter || rankFilter || lookingForTeam || search) && (
               <button
                 onClick={() => { setRoleFilter(null); setRankFilter(null); setLookingForTeam(false); setSearch("") }}
-                className="flex items-center gap-1 px-2 py-1.5 text-xs text-text-dim hover:text-white transition-colors"
+                aria-label="Effacer tous les filtres"
+                className="flex items-center gap-1 px-2 py-1.5 text-xs text-text-dim hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none rounded"
               >
-                <X className="size-3" /> Effacer
+                <X className="size-3" aria-hidden="true" /> Effacer
               </button>
             )}
           </div>
@@ -388,11 +403,13 @@ export default function PlayersPage() {
             <p>Aucun joueur trouvé</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <ul role="list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 list-none p-0 m-0">
             {filtered.map((player) => (
-              <PlayerCard key={player.id} player={player} onClick={setSelectedPlayer} />
+              <li key={player.id}>
+                <PlayerCard player={player} onClick={setSelectedPlayer} />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </main>
 

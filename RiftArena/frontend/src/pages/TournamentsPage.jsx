@@ -69,8 +69,19 @@ function formatDate(iso) {
 function TournamentCard({ tournament, onSelect }) {
   const { label, variant } = STATUS_CONFIG[tournament.status] ?? STATUS_CONFIG.DRAFT
 
+  function handleKeyDown(e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(tournament) }
+  }
+
   return (
-    <div onClick={() => onSelect(tournament)} className="bg-card border border-border rounded-xl p-5 flex flex-col gap-4 hover:border-gold/40 transition-colors cursor-pointer">
+    <article
+      onClick={() => onSelect(tournament)}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-label={`Voir le tournoi ${tournament.nom}, statut : ${label}`}
+      className="bg-card border border-border rounded-xl p-5 flex flex-col gap-4 hover:border-gold/40 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+    >
       {/* En-tête */}
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-white font-semibold text-base leading-snug">{tournament.nom}</h3>
@@ -121,9 +132,9 @@ function TournamentCard({ tournament, onSelect }) {
       {/* Footer */}
       <div className="flex items-center justify-between pt-2 border-t border-border mt-auto">
         <span className="text-xs text-text-dim uppercase tracking-wide">{tournament.format_serie}</span>
-        <span className="text-xs text-gold">Voir le tournoi →</span>
+        <span className="text-xs text-gold" aria-hidden="true">Voir le tournoi →</span>
       </div>
-    </div>
+    </article>
   )
 }
 
@@ -190,13 +201,14 @@ export default function TournamentsPage() {
         </div>
 
         {/* Filtres */}
-        <div className="flex items-center gap-2 mb-8">
+        <div className="flex items-center gap-2 mb-8" role="group" aria-label="Filtrer les tournois par statut">
           {FILTERS.map((f) => (
             <button
               key={f.key}
               onClick={() => handleFilter(f.key)}
+              aria-pressed={activeFilter === f.key}
               className={[
-                "px-4 py-1.5 rounded-full text-sm font-medium transition-colors border",
+                "px-4 py-1.5 rounded-full text-sm font-medium transition-colors border focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
                 activeFilter === f.key
                   ? "bg-gold text-background border-gold"
                   : "bg-transparent text-muted-foreground border-border hover:border-text-dim hover:text-white",
@@ -209,11 +221,13 @@ export default function TournamentsPage() {
 
         {/* Grille */}
         {paginated.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <ul role="list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 list-none p-0 m-0">
             {paginated.map((t) => (
-              <TournamentCard key={t.id} tournament={t} onSelect={setSelectedTournament} />
+              <li key={t.id}>
+                <TournamentCard tournament={t} onSelect={setSelectedTournament} />
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
           <div className="flex flex-col items-center justify-center py-24 text-center">
             <Trophy className="size-12 text-text-dim mb-4" />
@@ -223,14 +237,15 @@ export default function TournamentsPage() {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-3 mt-10">
+          <nav aria-label="Pagination des tournois" className="flex items-center justify-center gap-3 mt-10">
             <Button
               variant="outline"
               size="icon"
               onClick={() => setPage((p) => p - 1)}
               disabled={page === 1}
+              aria-label="Page précédente"
             >
-              <ChevronLeft className="size-4" />
+              <ChevronLeft className="size-4" aria-hidden="true" />
             </Button>
 
             <div className="flex items-center gap-1">
@@ -238,8 +253,10 @@ export default function TournamentsPage() {
                 <button
                   key={p}
                   onClick={() => setPage(p)}
+                  aria-label={`Page ${p}`}
+                  aria-current={p === page ? "page" : undefined}
                   className={[
-                    "w-8 h-8 rounded-md text-sm font-medium transition-colors",
+                    "w-8 h-8 rounded-md text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
                     p === page
                       ? "bg-gold text-background"
                       : "text-muted-foreground hover:text-white hover:bg-surface-2",
@@ -255,10 +272,11 @@ export default function TournamentsPage() {
               size="icon"
               onClick={() => setPage((p) => p + 1)}
               disabled={page === totalPages}
+              aria-label="Page suivante"
             >
-              <ChevronRight className="size-4" />
+              <ChevronRight className="size-4" aria-hidden="true" />
             </Button>
-          </div>
+          </nav>
         )}
       </main>
 

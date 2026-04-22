@@ -280,26 +280,28 @@ function UsersTab() {
                   <button
                     onClick={() => toggleAdmin(user.id)}
                     className={[
-                      "p-1.5 rounded-md transition-colors",
+                      "p-1.5 rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
                       user.role === "admin"
                         ? "text-danger hover:bg-danger/10"
                         : "text-text-dim hover:text-danger hover:bg-danger/10",
                     ].join(" ")}
+                    aria-label={user.role === "admin" ? `Retirer les droits admin de ${user.username}` : `Promouvoir ${user.username} admin`}
                     title={user.role === "admin" ? "Retirer les droits admin" : "Promouvoir admin"}
                   >
-                    <Shield className="size-3.5" />
+                    <Shield className="size-3.5" aria-hidden="true" />
                   </button>
                   <button
                     onClick={() => setConfirmBan(user.id)}
                     className={[
-                      "p-1.5 rounded-md transition-colors",
+                      "p-1.5 rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
                       user.status === "banned"
                         ? "text-success hover:bg-success/10"
                         : "text-text-dim hover:text-warning hover:bg-warning/10",
                     ].join(" ")}
+                    aria-label={user.status === "banned" ? `Débannir ${user.username}` : `Bannir ${user.username}`}
                     title={user.status === "banned" ? "Débannir" : "Bannir"}
                   >
-                    <Ban className="size-3.5" />
+                    <Ban className="size-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -378,10 +380,11 @@ function TeamsTab() {
                 </div>
                 <button
                   onClick={() => setDissolveTarget(team.id)}
-                  className="p-1.5 rounded-md text-text-dim hover:text-danger hover:bg-danger/10 transition-colors shrink-0"
+                  className="p-1.5 rounded-md text-text-dim hover:text-danger hover:bg-danger/10 transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+                  aria-label={`Dissoudre l'équipe ${team.name}`}
                   title="Dissoudre l'équipe"
                 >
-                  <Trash2 className="size-3.5" />
+                  <Trash2 className="size-3.5" aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -450,17 +453,19 @@ function TournamentsTab() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={() => handleRejectReg(reg.id)}
-                    className="p-1.5 rounded-md text-text-dim hover:text-danger hover:bg-danger/10 transition-colors"
+                    className="p-1.5 rounded-md text-text-dim hover:text-danger hover:bg-danger/10 transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+                    aria-label={`Rejeter l'inscription de ${reg.teamName} au tournoi ${reg.tournamentName}`}
                     title="Rejeter"
                   >
-                    <X className="size-4" />
+                    <X className="size-4" aria-hidden="true" />
                   </button>
                   <button
                     onClick={() => handleAcceptReg(reg.id)}
-                    className="p-1.5 rounded-md text-text-dim hover:text-success hover:bg-success/10 transition-colors"
+                    className="p-1.5 rounded-md text-text-dim hover:text-success hover:bg-success/10 transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+                    aria-label={`Accepter l'inscription de ${reg.teamName} au tournoi ${reg.tournamentName}`}
                     title="Accepter"
                   >
-                    <Check className="size-4" />
+                    <Check className="size-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -509,10 +514,11 @@ function TournamentsTab() {
 
               <button
                 onClick={() => handleDelete(t.id)}
-                className="p-1.5 rounded-md text-text-dim hover:text-danger hover:bg-danger/10 transition-colors shrink-0"
+                className="p-1.5 rounded-md text-text-dim hover:text-danger hover:bg-danger/10 transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+                aria-label={`Supprimer le tournoi ${t.nom}`}
                 title="Supprimer le tournoi"
               >
-                <Trash2 className="size-3.5" />
+                <Trash2 className="size-3.5" aria-hidden="true" />
               </button>
             </div>
           )
