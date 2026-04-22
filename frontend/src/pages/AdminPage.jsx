@@ -19,6 +19,7 @@ import {
 } from "@/data/mockAdmin"
 import { MOCK_TOURNAMENTS, STATUS_CONFIG } from "@/pages/TournamentsPage"
 import { useAuth } from "@/contexts/AuthContext"
+import { formatDate, formatDateTime } from "@/utils/format"
 
 const TABS = [
   { key: "dashboard",  label: "Dashboard",      icon: LayoutDashboard },
@@ -33,14 +34,6 @@ const ACTIVITY_ICONS = {
   tournament:   { icon: Trophy,     color: "text-gold"     },
   user_ban:     { icon: Ban,        color: "text-danger"   },
   match:        { icon: Swords,     color: "text-teal"     },
-}
-
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })
-}
-
-function formatDateTime(iso) {
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
 }
 
 // ── Sidebar ───────────────────────────────────────────────────────────────────

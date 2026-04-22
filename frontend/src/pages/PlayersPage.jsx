@@ -4,6 +4,7 @@ import Navbar from "@/components/Navbar"
 import { Input } from "@/components/ui/input"
 import RoleIcon from "@/components/ui/RoleIcon"
 import { MOCK_PLAYERS, RANKS, RANK_COLORS } from "@/data/mockPlayers"
+import { winRate, rankLabel, filterPlayers } from "@/utils/player"
 
 const ROLES = ["Top", "Jungle", "Mid", "ADC", "Support"]
 
@@ -15,15 +16,6 @@ const ROLE_COLORS = {
   Support: "text-gold     bg-gold/10     border-gold/30",
 }
 
-function winRate(wins, losses) {
-  const total = wins + losses
-  return total === 0 ? 0 : Math.round((wins / total) * 100)
-}
-
-function rankLabel(player) {
-  if (!player.division) return `${player.rank} ${player.lp} LP`
-  return `${player.rank} ${player.division} — ${player.lp} LP`
-}
 
 // ── Champion image (DDragon) ──────────────────────────────────────────────────
 function ChampionIcon({ name, className = "w-10 h-10" }) {
@@ -259,16 +251,10 @@ export default function PlayersPage() {
   const [selectedPlayer, setSelectedPlayer] = useState(null)
   const [rankOpen, setRankOpen] = useState(false)
 
-  const filtered = useMemo(() => {
-    const q = search.toLowerCase()
-    return MOCK_PLAYERS.filter((p) => {
-      if (q && !p.username.toLowerCase().includes(q) && !p.riotName.toLowerCase().includes(q)) return false
-      if (roleFilter && p.role !== roleFilter) return false
-      if (rankFilter && p.rank !== rankFilter) return false
-      if (lookingForTeam && !p.isLookingForTeam) return false
-      return true
-    })
-  }, [search, roleFilter, rankFilter, lookingForTeam])
+  const filtered = useMemo(
+    () => filterPlayers(MOCK_PLAYERS, { search, roleFilter, rankFilter, lookingForTeam }),
+    [search, roleFilter, rankFilter, lookingForTeam]
+  )
 
   function toggleRole(role) {
     setRoleFilter((prev) => (prev === role ? null : role))

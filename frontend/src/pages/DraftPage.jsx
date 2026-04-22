@@ -16,6 +16,7 @@ import { ArrowLeft, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import RoleIcon from "@/components/ui/RoleIcon"
+import { getPhaseLabel, filterChampions } from "@/utils/draft"
 
 // ── DDragon ───────────────────────────────────────────────────────────────────
 const DDR = "https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion"
@@ -75,13 +76,6 @@ const DRAFT_SEQUENCE = [
 ]
 
 const PICK_ROLES = ["Top", "Jungle", "Mid", "ADC", "Support"]
-
-function getPhaseLabel(step) {
-  if (step >= 16) return "Phase 2 — Picks"
-  if (step >= 12) return "Phase 2 — Bans"
-  if (step >= 6)  return "Phase 1 — Picks"
-  return "Phase 1 — Bans"
-}
 
 // ── BanSlot ───────────────────────────────────────────────────────────────────
 // champion : string = champion banni | null + filled = ban raté (croix) | undefined = slot vide
@@ -309,12 +303,7 @@ export default function DraftPage() {
     setStep((s) => s + 1)
   }, [current])
 
-  // Champions filtrés selon recherche + rôle
-  const visibleChampions = CHAMPIONS.filter((c) => {
-    const matchSearch = c.toLowerCase().includes(search.toLowerCase())
-    const matchRole   = roleFilter === "ALL" || (CHAMPIONS_BY_ROLE[roleFilter] ?? []).includes(c)
-    return matchSearch && matchRole
-  })
+  const visibleChampions = filterChampions(CHAMPIONS, { search, roleFilter, roleMap: CHAMPIONS_BY_ROLE })
 
   if (!match || !blueTeam || !redTeam) {
     return (

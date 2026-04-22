@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import TournamentDetailDialog from "@/components/TournamentDetailDialog"
 import CreateTournamentDialog from "@/components/CreateTournamentDialog"
+import { formatDate } from "@/utils/format"
 
 // ── Données mock (à remplacer par appel API) ──────────────────────────────────
 export const MOCK_TOURNAMENTS = [
@@ -59,12 +60,6 @@ const FILTERS = [
   { key: "COMPLETED", label: "Terminé"               },
   { key: "DRAFT",     label: "À venir"               },
 ]
-
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString("fr-FR", {
-    day: "2-digit", month: "short", year: "numeric",
-  })
-}
 
 function TournamentCard({ tournament, onSelect }) {
   const { label, variant } = STATUS_CONFIG[tournament.status] ?? STATUS_CONFIG.DRAFT

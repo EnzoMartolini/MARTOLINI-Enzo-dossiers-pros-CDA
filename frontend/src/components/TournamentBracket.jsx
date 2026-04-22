@@ -1,43 +1,6 @@
+import { matchTop, matchCenterY, buildConnectorPaths, MW, MH, BASE_SLOT, CG } from "@/utils/bracket"
 
-// ── Layout constants ──────────────────────────────────────────────────────────
-const MW         = 176   // match card width (px)
-const MH         = 64    // match card height (px)
-const LAUNCH_H   = 26    // height of the "Lancer" strip when visible
-const BASE_SLOT  = 96    // slot height for R1 — increased to accommodate launch strip
-const CG         = 36    // horizontal connector gap between columns
-
-// ── Position helpers ──────────────────────────────────────────────────────────
-function matchTop(round, index) {
-  const slotH = BASE_SLOT * Math.pow(2, round)
-  return index * slotH + (slotH - MH) / 2
-}
-
-function matchCenterY(round, index) {
-  return matchTop(round, index) + MH / 2
-}
-
-// ── SVG connector paths ───────────────────────────────────────────────────────
-function buildConnectorPaths(numRounds, numR1Matches) {
-  let path = ""
-  for (let r = 0; r < numRounds - 1; r++) {
-    const numMatches = numR1Matches / Math.pow(2, r)
-    const rightX  = r * (MW + CG) + MW
-    const barX    = rightX + CG / 2
-    const nextX   = (r + 1) * (MW + CG)
-
-    for (let i = 0; i < numMatches; i += 2) {
-      const cy1    = matchCenterY(r, i)
-      const cy2    = matchCenterY(r, i + 1)
-      const exitCY = matchCenterY(r + 1, i / 2)
-
-      path += `M ${barX} ${cy1} V ${cy2} `
-      path += `M ${rightX} ${cy1} H ${barX} `
-      path += `M ${rightX} ${cy2} H ${barX} `
-      path += `M ${barX} ${exitCY} H ${nextX} `
-    }
-  }
-  return path
-}
+const LAUNCH_H = 26
 
 // ── MatchCard ─────────────────────────────────────────────────────────────────
 function MatchCard({ match, round, index, onSelect, isOrganizer, onLaunch }) {
