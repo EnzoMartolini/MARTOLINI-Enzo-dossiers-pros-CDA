@@ -1,0 +1,5 @@
+echo "🔨 Build frontend en cours..."
+cd frontend && npm run build
+
+# TODO: lancer les tests quand ils seront en place
+# cd frontend && npm run test
