@@ -9,6 +9,7 @@ import TournamentsPage from "@/pages/TournamentsPage"
 import ProfilePage from "@/pages/ProfilePage"
 import TeamsPage from "@/pages/TeamsPage"
 import DraftPage from "@/pages/DraftPage"
+import AdminPage from "@/pages/AdminPage"
 
 export default function App() {
   return (
@@ -28,6 +29,9 @@ export default function App() {
 
         {/* Draft */}
         <Route path="/draft" element={<DraftPage />} />
+
+        {/* Admin */}
+        <Route path="/admin" element={<AdminPage />} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
