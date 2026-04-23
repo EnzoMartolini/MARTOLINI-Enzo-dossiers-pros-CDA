@@ -1,0 +1,18 @@
+{
+  "name": "rift-arena",
+  "version": "1.0.0",
+  "description": "Plateforme web de gestion de tournois League of Legends en élimination directe (BO3) avec simulation de draft via l'API Riot Games, système d'elo, paiement Stripe et espace de découverte de joueurs pour recruteurs.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepare": "husky"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@commitlint/cli": "^20.5.0",
+    "@commitlint/config-conventional": "^20.5.0",
+    "husky": "^9.1.7"
+  }
+}

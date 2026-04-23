@@ -1,0 +1,182 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource/cinzel-decorative/400.css";
+@import "@fontsource/cinzel-decorative/700.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans: 'Geist Variable', sans-serif;
+    --font-display: 'Cinzel', serif;
+    --font-heading: var(--font-sans);
+
+    /* shadcn standard mappings */
+    --color-background:         var(--background);
+    --color-foreground:         var(--foreground);
+    --color-card:               var(--card);
+    --color-card-foreground:    var(--card-foreground);
+    --color-popover:            var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary:            var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary:          var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted:              var(--muted);
+    --color-muted-foreground:   var(--muted-foreground);
+    --color-accent:             var(--accent);
+    --color-accent-foreground:  var(--accent-foreground);
+    --color-destructive:        var(--destructive);
+    --color-border:             var(--border);
+    --color-input:              var(--input);
+    --color-ring:               var(--ring);
+    --color-sidebar:                    var(--sidebar);
+    --color-sidebar-foreground:         var(--sidebar-foreground);
+    --color-sidebar-primary:            var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent:             var(--sidebar-accent);
+    --color-sidebar-accent-foreground:  var(--sidebar-accent-foreground);
+    --color-sidebar-border:             var(--sidebar-border);
+    --color-sidebar-ring:               var(--sidebar-ring);
+
+    /* RiftArena extended tokens — utilisables en classes Tailwind */
+    --color-gold:         var(--gold);
+    --color-gold-light:   var(--gold-light);
+    --color-gold-hover: var(--gold-hover);
+    --color-gold-dark:    var(--gold-dark);
+    --color-hextech:      var(--hextech);
+    --color-blue-dark:    var(--blue-dark);
+    --color-surface:      var(--surface);
+    --color-surface-2:    var(--surface-2);
+    --color-success:      var(--success);
+    --color-warning:      var(--warning);
+    --color-danger:       var(--danger);
+    --color-text-dim:     var(--text-dim);
+    --color-rank-gold:    var(--rank-gold);
+    --color-rank-silver:  var(--rank-silver);
+    --color-rank-bronze:  var(--rank-bronze);
+
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    /* ── Couleurs principales ────────────────────────────── */
+    --gold:        #C8A45B;
+    --gold-light:  #E8D59F;
+    --gold-hover:  #CDB181;
+    --gold-dark:   #9B7830;
+    --hextech:     #00C8E0;
+    --blue-dark:   #0A5572;
+
+    /* ── Fonds & surface ─────────────────────────────────── */
+    --bg:          #0A0C10;
+    --bg-2:        #0E1118;
+    --bg-3:        #141B26;
+    --surface:     #0F1829;
+    --surface-2:   #172138;
+
+    /* ── Textes ──────────────────────────────────────────── */
+    --text-white:   #FFFFFF;
+    --text-primary: #C5CDE0;
+    --text-dim:     #8A9BBD;
+
+    /* ── États sémantiques ───────────────────────────────── */
+    --success: #3ECF8E;
+    --warning: #F5A623;
+    --danger:  #EF6868;
+
+    /* ── Leaderboard ─────────────────────────────────────── */
+    --rank-gold:   #D4AF55;
+    --rank-silver: #B8C0CC;
+    --rank-bronze: #CD7832;
+
+    /* ── shadcn mappings (dark as default) ───────────────── */
+    --background:             var(--bg);
+    --foreground:             var(--text-primary);
+    --card:                   var(--surface);
+    --card-foreground:        var(--text-primary);
+    --popover:                var(--surface);
+    --popover-foreground:     var(--text-primary);
+    --primary:                var(--gold);
+    --primary-foreground:     var(--bg);
+    --secondary:              var(--surface-2);
+    --secondary-foreground:   var(--text-primary);
+    --muted:                  var(--bg-2);
+    --muted-foreground:       var(--text-dim);
+    --accent:                 var(--hextech);
+    --accent-foreground:      var(--bg);
+    --destructive:            var(--danger);
+    --border:                 rgba(105, 122, 155, 0.25);
+    --input:                  rgba(105, 122, 155, 0.20);
+    --ring:                   var(--gold);
+    --radius:                 0.5rem;
+
+    --sidebar:                    var(--surface);
+    --sidebar-foreground:         var(--text-primary);
+    --sidebar-primary:            var(--gold);
+    --sidebar-primary-foreground: var(--bg);
+    --sidebar-accent:             var(--surface-2);
+    --sidebar-accent-foreground:  var(--text-primary);
+    --sidebar-border:             rgba(105, 122, 155, 0.25);
+    --sidebar-ring:               var(--gold);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+    html {
+        @apply font-sans;
+    }
+
+    /* Icônes calendrier/horloge des inputs date — blanches sur fond sombre */
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+        filter: invert(1);
+        opacity: 0.7;
+        cursor: pointer;
+    }
+
+    /* Scrollbar sombre — webkit */
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: rgba(105, 122, 155, 0.35);
+        border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: rgba(105, 122, 155, 0.6);
+    }
+    /* Firefox */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(105, 122, 155, 0.35) transparent;
+    }
+
+    /* Supprime les flèches des inputs number */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+}
