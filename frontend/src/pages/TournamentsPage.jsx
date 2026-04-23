@@ -136,27 +136,33 @@ function TournamentCard({ tournament, onSelect }) {
 export default function TournamentsPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const [activeFilter, setActiveFilter] = useState("ALL")
-  const [page, setPage] = useState(1)
+  const [tournaments, setTournaments]       = useState(MOCK_TOURNAMENTS)
+  const [activeFilter, setActiveFilter]     = useState("ALL")
+  const [page, setPage]                     = useState(1)
   const [selectedTournament, setSelectedTournament] = useState(null)
-  const [initialTab, setInitialTab] = useState("info")
-  const [createOpen, setCreateOpen] = useState(false)
+  const [initialTab, setInitialTab]         = useState("info")
+  const [createOpen, setCreateOpen]         = useState(false)
 
   useEffect(() => {
     const id  = location.state?.openTournamentId
     const tab = location.state?.openTab ?? "info"
     if (id) {
-      const t = MOCK_TOURNAMENTS.find((t) => t.id === id)
+      const t = tournaments.find((t) => t.id === id)
       if (t) {
         setSelectedTournament(t) // eslint-disable-line react-hooks/set-state-in-effect
         setInitialTab(tab) // eslint-disable-line react-hooks/set-state-in-effect
       }
     }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function handleTournamentCreated(tournament) {
+    setTournaments((prev) => [tournament, ...prev])
+    setPage(1)
+  }
 
   const filtered = activeFilter === "ALL"
-    ? MOCK_TOURNAMENTS
-    : MOCK_TOURNAMENTS.filter((t) => t.status === activeFilter)
+    ? tournaments
+    : tournaments.filter((t) => t.status === activeFilter)
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -283,7 +289,7 @@ export default function TournamentsPage() {
         initialTab={initialTab}
       />
 
-      <CreateTournamentDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <CreateTournamentDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={handleTournamentCreated} />
     </div>
   )
 }

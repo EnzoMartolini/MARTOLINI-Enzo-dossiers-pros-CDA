@@ -97,6 +97,7 @@ function TeamCard({ team, onApply }) {
 // ── TeamsPage ─────────────────────────────────────────────────────────────────
 export default function TeamsPage() {
   const { user: _user } = useAuth()
+  const [teams, setTeams]             = useState(MOCK_TEAMS)
   const [createOpen, setCreateOpen]   = useState(false)
   const [applyTarget, setApplyTarget] = useState(null)
   const [search, setSearch]           = useState("")
@@ -105,16 +106,20 @@ export default function TeamsPage() {
   // RG-012 : une demande PENDING à la fois (mock)
   const hasPendingRequest = MOCK_MY_REQUESTS.some((r) => r.status === "PENDING")
 
+  function handleTeamCreated(team) {
+    setTeams((prev) => [team, ...prev])
+  }
+
   // Seules les équipes qui cherchent activement des joueurs apparaissent
   const filtered = useMemo(() => {
-    return MOCK_TEAMS.filter((team) => {
+    return teams.filter((team) => {
       if (!team.isLookingForPlayers) return false
       const matchSearch = team.name.toLowerCase().includes(search.toLowerCase()) ||
                           team.tag.toLowerCase().includes(search.toLowerCase())
       const matchRole   = roleFilter === "ALL" || team.lookingFor.includes(roleFilter)
       return matchSearch && matchRole
     })
-  }, [search, roleFilter])
+  }, [teams, search, roleFilter])
 
   function handleCreateClick() {
     // TODO: conditionner sur `user` quand le back est prêt
@@ -197,7 +202,7 @@ export default function TeamsPage() {
         )}
       </main>
 
-      <CreateTeamDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <CreateTeamDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={handleTeamCreated} />
 
       <ApplyToTeamDialog
         team={applyTarget}

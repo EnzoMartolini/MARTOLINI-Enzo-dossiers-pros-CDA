@@ -36,6 +36,8 @@ const schema = z
     path: ["end_time"],
   })
 
+let _nextTournamentId = 10000
+
 function FieldError({ message }) {
   if (!message) return null
   return <p className="text-danger text-xs mt-1">{message}</p>
@@ -70,7 +72,7 @@ function Select({ className, children, ...props }) {
   )
 }
 
-export default function CreateTournamentDialog({ open, onOpenChange }) {
+export default function CreateTournamentDialog({ open, onOpenChange, onCreated }) {
   const {
     register,
     handleSubmit,
@@ -85,17 +87,30 @@ export default function CreateTournamentDialog({ open, onOpenChange }) {
   })
 
   function onSubmit(data) {
-    const tournament = { ...data, status: "DRAFT" }
-    console.log("Tournoi créé :", tournament)
-    // TODO: appel API POST /api/tournaments
+    const tournament = {
+      id:                ++_nextTournamentId,
+      nom:               data.nom,
+      status:            "DRAFT",
+      max_teams:         Number(data.max_teams),
+      teams:             0,
+      format_serie:      data.format_serie,
+      format_bracket:    data.format_bracket,
+      start_time:        data.start_time,
+      end_time:          data.end_time,
+      cashprize:         data.cashprize ?? null,
+      inscription_price: data.inscription_price ?? 0,
+      isOrganizer:       true,
+      registeredTeams:   [],
+    }
+    // TODO: POST /api/tournaments
+    onCreated?.(tournament)
     reset()
     onOpenChange(false)
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 transition-opacity duration-200" />
         <Dialog.Popup className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-lg max-h-[90vh] overflow-y-auto bg-surface border border-border rounded-xl shadow-2xl data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 transition-opacity duration-200">
           <div className="p-6">
             {/* Header */}

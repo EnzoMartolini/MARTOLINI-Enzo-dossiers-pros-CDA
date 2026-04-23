@@ -36,7 +36,8 @@ const MOCK_USERS = [
   { id: 20, username: "GoldRush",     riotName: "GoldRush#1234"     },
 ]
 
-const MAX_INVITES = 4 // capitaine + 4 = 5 membres max
+const MAX_INVITES = 4
+let _nextTeamId = 10000 // capitaine + 4 = 5 membres max
 
 const schema = z.object({
   name: z
@@ -59,7 +60,7 @@ function FieldError({ message }) {
   return <p className="text-danger text-xs mt-1">{message}</p>
 }
 
-export default function CreateTeamDialog({ open, onOpenChange }) {
+export default function CreateTeamDialog({ open, onOpenChange, onCreated }) {
   const {
     register,
     handleSubmit,
@@ -112,13 +113,17 @@ export default function CreateTeamDialog({ open, onOpenChange }) {
 
   function onSubmit(data) {
     const team = {
-      ...data,
-      tag: data.tag.toUpperCase(),
-      captainRole: "captain",
-      invites: invitedPlayers.map((p) => ({ userId: p.id, username: p.username, riotName: p.riotName })),
+      id:                  ++_nextTeamId,
+      name:                data.name,
+      tag:                 data.tag.toUpperCase(),
+      captain:             "moi",
+      memberCount:         1 + invitedPlayers.length,
+      members:             invitedPlayers.map((p) => ({ username: p.username, role: null, isCaptain: false })),
+      lookingFor:          ["Top", "Jungle", "Mid", "ADC", "Support"],
+      isLookingForPlayers: true,
     }
-    console.log("Équipe créée :", team)
-    // TODO: appel API POST /api/teams + POST /api/teams/:id/invites
+    // TODO: POST /api/teams + POST /api/teams/:id/invites
+    onCreated?.(team)
     reset()
     setInvitedPlayers([])
     setInviteSearch("")
@@ -126,9 +131,8 @@ export default function CreateTeamDialog({ open, onOpenChange }) {
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 transition-opacity duration-200" />
         <Dialog.Popup className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-lg bg-surface border border-border rounded-xl shadow-2xl data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 transition-opacity duration-200 max-h-[90vh] overflow-y-auto">
           <div className="p-6">
             {/* Header */}
