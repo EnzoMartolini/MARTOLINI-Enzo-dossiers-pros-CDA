@@ -5,6 +5,7 @@ import {
   Mail, Calendar, Shield, ChevronRight,
   Check, X, Clock, Eye, EyeOff,
   CheckCircle, XCircle, UserMinus, Crown, ArrowDown, Plus,
+  Gamepad2, RefreshCw,
 } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Badge } from "@/components/ui/badge"
@@ -12,6 +13,8 @@ import RoleIcon from "@/components/ui/RoleIcon"
 import TournamentDetailDialog from "@/components/TournamentDetailDialog"
 import { MOCK_USER, MOCK_TEAM, MOCK_MY_REQUESTS, MOCK_REGISTRATIONS, MOCK_TEAM_STATS } from "@/data/mockProfile"
 import { useAuth } from "@/contexts/AuthContext"
+import { cn } from "@/lib/utils"
+import { winRate } from "@/utils/player"
 
 // ── Mock tournaments (reprend les mêmes données) ──────────────────────────────
 const MY_TOURNAMENTS = [
@@ -36,9 +39,10 @@ const REGISTRATION_CONFIG = {
 }
 
 const TABS = [
-  { key: "infos",    label: "Informations", icon: User   },
-  { key: "equipe",   label: "Mon équipe",   icon: Users  },
-  { key: "tournois", label: "Mes tournois", icon: Trophy },
+  { key: "infos",    label: "Informations", icon: User     },
+  { key: "lol",      label: "Joueur LoL",   icon: Gamepad2 },
+  { key: "equipe",   label: "Mon équipe",   icon: Users    },
+  { key: "tournois", label: "Mes tournois", icon: Trophy   },
 ]
 
 const TOURNAMENT_FILTERS = [
@@ -725,6 +729,159 @@ function TournoisTab() {
   )
 }
 
+// ── Tab : Joueur LoL ──────────────────────────────────────────────────────────
+const ROLES = ["Top", "Jungle", "Mid", "ADC", "Support"]
+
+const RANK_EMBLEM = (tier) =>
+  `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/images/ranked-emblem/emblem-${tier.toLowerCase()}.png`
+
+function LolTab({ onTabChange }) {
+  const [riotId, setRiotId]   = useState("")
+  const [role, setRole]       = useState(null)
+  const [rankData, setRankData] = useState(null)
+  const [syncing, setSyncing] = useState(false)
+  const [saved, setSaved]     = useState(false)
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setSaved(false)
+    // TODO: PATCH /api/users/me { riotId, role }
+
+    if (riotId) {
+      setSyncing(true)
+      // TODO: GET /api/riot/rank?riotId=riotId — remplacer par vrai appel API
+      await new Promise((r) => setTimeout(r, 1000))
+      setRankData({ rank: "Diamond", division: "II", lp: 75, wins: 150, losses: 120 })
+      setSyncing(false)
+    }
+    setSaved(true)
+  }
+
+  const wr = rankData ? winRate(rankData.wins, rankData.losses) : 0
+
+  return (
+    <div className="max-w-xl flex flex-col gap-6">
+      <div>
+        <h2 className="text-xl font-bold text-white mb-1">Joueur LoL</h2>
+        <p className="text-sm text-muted-foreground">Tes informations League of Legends.</p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+
+        {/* ID Riot */}
+        <div className="flex flex-col gap-2">
+          <label className="text-xs font-semibold text-text-dim uppercase tracking-wide">
+            ID Riot
+          </label>
+          <input
+            value={riotId}
+            onChange={(e) => { setRiotId(e.target.value); setSaved(false) }}
+            placeholder="Pseudo#TAG"
+            className="bg-surface-2 border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-gold placeholder:text-text-dim transition-colors"
+          />
+        </div>
+
+        {/* Rôle principal */}
+        <div className="flex flex-col gap-2">
+          <label className="text-xs font-semibold text-text-dim uppercase tracking-wide">
+            Rôle principal
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {ROLES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => { setRole(r); setSaved(false) }}
+                className={cn(
+                  "flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none",
+                  role === r
+                    ? "border-gold bg-gold/10 text-gold"
+                    : "border-border text-muted-foreground hover:border-text-dim hover:text-white"
+                )}
+              >
+                <RoleIcon role={r} className="w-4 h-4" aria-hidden="true" />
+                {r}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Rang — affiché après synchronisation */}
+        {rankData && (
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-semibold text-text-dim uppercase tracking-wide">Rang</p>
+            <div className="flex items-center gap-4 bg-surface-2 border border-border rounded-lg px-4 py-3">
+              <img
+                src={RANK_EMBLEM(rankData.rank)}
+                alt={rankData.rank}
+                className="w-12 h-12 object-contain shrink-0"
+                onError={(e) => { e.target.style.display = "none" }}
+              />
+              <div>
+                <p className="text-white font-bold">
+                  {rankData.rank}{rankData.division ? ` ${rankData.division}` : ""}
+                  <span className="ml-2 text-gold text-sm font-semibold">{rankData.lp} LP</span>
+                </p>
+                <p className="text-xs text-text-dim mt-0.5">
+                  <span className="text-success">{rankData.wins}V</span>
+                  {" "}<span className="text-danger">{rankData.losses}D</span>
+                  <span className="ml-2 text-foreground font-medium">{wr}% WR</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Équipe — lecture seule */}
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-semibold text-text-dim uppercase tracking-wide">Équipe</p>
+          {MOCK_TEAM ? (
+            <div className="flex items-center justify-between bg-surface-2 border border-border rounded-lg px-4 py-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-gold/20 flex items-center justify-center shrink-0">
+                  <Users className="size-4 text-gold" />
+                </div>
+                <div>
+                  <p className="text-white font-semibold text-sm">{MOCK_TEAM.name}</p>
+                  <p className="text-text-dim text-xs">[{MOCK_TEAM.tag}]</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onTabChange("equipe")}
+                className="text-xs text-gold hover:text-gold/80 transition-colors"
+              >
+                Voir →
+              </button>
+            </div>
+          ) : (
+            <p className="text-sm text-text-dim bg-surface-2 border border-border rounded-lg px-4 py-3">
+              Tu n'es dans aucune équipe.
+            </p>
+          )}
+        </div>
+
+        {/* Bouton Sauvegarder */}
+        <div className="flex items-center gap-3 pt-1">
+          <button
+            type="submit"
+            disabled={syncing}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gold text-background text-sm font-semibold hover:bg-gold-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {syncing && <RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />}
+            {syncing ? "Sauvegarde…" : "Sauvegarder"}
+          </button>
+          {saved && !syncing && (
+            <span className="flex items-center gap-1.5 text-sm text-success">
+              <Check className="size-4" aria-hidden="true" /> Enregistré
+            </span>
+          )}
+        </div>
+      </form>
+    </div>
+  )
+}
+
 // ── ProfilePage ───────────────────────────────────────────────────────────────
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("infos")
@@ -736,6 +893,7 @@ export default function ProfilePage() {
         <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
         <main className="flex-1 p-8 overflow-y-auto">
           {activeTab === "infos"    && <InfosTab />}
+          {activeTab === "lol"      && <LolTab onTabChange={setActiveTab} />}
           {activeTab === "equipe"   && <EquipeTab />}
           {activeTab === "tournois" && <TournoisTab />}
         </main>

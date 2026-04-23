@@ -4,6 +4,7 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource/cinzel-decorative/400.css";
 @import "@fontsource/cinzel-decorative/700.css";
+@import "@fontsource/jaro/400.css";
 
 @custom-variant dark (&:is(.dark *));
 
