@@ -4,7 +4,7 @@
   "description": "��#\u0000 \u0000R\u0000i\u0000f\u0000t\u0000A\u0000r\u0000e\u0000n\u0000a\u0000\r\u0000 \u0000",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "test": "node --experimental-vm-modules node_modules/.bin/jest"
   },
   "repository": {
     "type": "git",
@@ -18,8 +18,11 @@
   },
   "homepage": "https://github.com/le-plat-jonathan/RiftArena#readme",
   "devDependencies": {
+    "@jest/globals": "^30.3.0",
     "dotenv": "^17.4.2",
-    "prisma": "^5.22.0"
+    "jest": "^30.3.0",
+    "prisma": "^5.22.0",
+    "supertest": "^7.2.2"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
