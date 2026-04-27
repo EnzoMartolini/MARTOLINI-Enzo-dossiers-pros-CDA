@@ -19,6 +19,12 @@
   "homepage": "https://github.com/le-plat-jonathan/RiftArena#readme",
   "devDependencies": {
     "dotenv": "^17.4.2",
-    "prisma": "^7.7.0"
-  }
+    "prisma": "^5.22.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcrypt": "^6.0.0",
+    "express": "^5.2.1"
+  },
+  "type": "module"
 }

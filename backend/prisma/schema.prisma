@@ -1,9 +1,11 @@
 generator client {
     provider= "prisma-client-js"
+    engineType = "binary"
 }
 
 datasource db {
     provider = "postgresql"
+    url      = env("DATABASE_URL")
 }
 
 model User {
@@ -31,6 +33,9 @@ model ProfilPlayer {
 
     user    User @relation(fields: [id_user], references: [id])
     id_user Int  @unique
+
+    team Team @relation(fields: [team_id], references: [id])
+    team_id Int
 
     profilplayerleagueoflegend ProfilPlayerLeagueOfLegend?
     teamjoinrequest            TeamJoinRequest[]
@@ -67,6 +72,7 @@ model Team {
 
     roster          Roster[]
     teamjoinrequest TeamJoinRequest[]
+    profilplayer ProfilPlayer[]
 }
 
 model Roster {
