@@ -1,5 +1,5 @@
 generator client {
-    provider= "prisma-client-js"
+    provider   = "prisma-client-js"
     engineType = "binary"
 }
 
@@ -8,17 +8,22 @@ datasource db {
     url      = env("DATABASE_URL")
 }
 
-model User {
-    id          Int      @id @default(autoincrement())
-    username    String   @unique
-    mail        String   @unique
-    password    String
-    role        Role     @default(PLAYER)
-    created_at  DateTime @default(now())
+// ════════════════════════════════════════════════════════
+// User — compte global, neutre (pas de team ici)
+// ════════════════════════════════════════════════════════
 
-    profilplayer ProfilPlayer?
-    team         Team?
-    tournament   Tournament[]
+model User {
+    id         Int      @id @default(autoincrement())
+    username   String   @unique
+    mail       String   @unique
+    password   String
+    role       Role     @default(PLAYER)
+    created_at DateTime @default(now())
+
+    owned_team                 Team?                       @relation("TeamOwner")
+    profilplayerleagueoflegend ProfilPlayerLeagueOfLegend?
+    teamjoinrequest            TeamJoinRequest[]
+    tournament                 Tournament[]
 }
 
 enum Role {
@@ -27,28 +32,21 @@ enum Role {
     MODERATOR
 }
 
-model ProfilPlayer {
-    id         Int      @id @default(autoincrement())
-    created_at DateTime @default(now())
+// ════════════════════════════════════════════════════════
+// Profils jeu — un par jeu, chacun porte sa propre team
+// ════════════════════════════════════════════════════════
+
+model ProfilPlayerLeagueOfLegend {
+    id    Int      @id @default(autoincrement())
+    puuid String   @unique
+    role  Position
+    rank  String
 
     user    User @relation(fields: [id_user], references: [id])
     id_user Int  @unique
 
-    team Team @relation(fields: [team_id], references: [id])
-    team_id Int
-
-    profilplayerleagueoflegend ProfilPlayerLeagueOfLegend?
-    teamjoinrequest            TeamJoinRequest[]
-}
-
-model ProfilPlayerLeagueOfLegend {
-    id    Int    @id @default(autoincrement())
-    puuid String @unique
-    role  Position
-    rank  String
-
-    profilplayer     ProfilPlayer @relation(fields: [id_profil_player], references: [id])
-    id_profil_player Int          @unique
+    team    Team? @relation(fields: [team_id], references: [id])
+    team_id Int?
 
     compositionleagueoflegendroster CompositionLeagueOfLegendRoster?
 }
@@ -61,19 +59,100 @@ enum Position {
     SUPPORT
 }
 
-model Team {
-    id         Int      @id @default(autoincrement())
-    name       String   @unique
-    tag        String   @unique
-    created_at DateTime @default(now())
+// ════════════════════════════════════════════════════════
+// Team — liée à un jeu spécifique
+// ════════════════════════════════════════════════════════
 
-    user     User @relation(fields: [owner_id], references: [id])
+model Team {
+    id         Int       @id @default(autoincrement())
+    name       String    @unique
+    tag        String    @unique
+    game       GameTitle
+    created_at DateTime  @default(now())
+
+    user     User @relation("TeamOwner", fields: [owner_id], references: [id])
     owner_id Int  @unique
 
-    roster          Roster[]
-    teamjoinrequest TeamJoinRequest[]
-    profilplayer ProfilPlayer[]
+    roster                     Roster[]
+    teamjoinrequest            TeamJoinRequest[]
+    profilplayerleagueoflegend ProfilPlayerLeagueOfLegend[]
 }
+
+enum GameTitle {
+    LEAGUE_OF_LEGENDS
+}
+
+// ════════════════════════════════════════════════════════
+// TeamJoinRequest — id_user + id_team (le jeu vient de la team)
+// ════════════════════════════════════════════════════════
+
+model TeamJoinRequest {
+    id         Int                @id @default(autoincrement())
+    sent_by    RequestSender
+    status     JoinsRequestStatus @default(PENDING)
+    created_at DateTime           @default(now())
+
+    user    User @relation(fields: [id_user], references: [id])
+    id_user Int
+
+    team    Team @relation(fields: [id_team], references: [id])
+    id_team Int
+}
+
+enum RequestSender {
+    TEAM
+    PLAYER
+}
+
+enum JoinsRequestStatus {
+    PENDING
+    ACCEPTED
+    REFUSED
+}
+
+// ════════════════════════════════════════════════════════
+// Tournaments
+// ════════════════════════════════════════════════════════
+
+model Tournament {
+    id                  Int              @id @default(autoincrement())
+    start_date          DateTime
+    end_time            DateTime
+    format              TournamentFormat
+    seriesFormat        SeriesFormat
+    participation_price Float?
+    cashprize           Float?
+    max_teams           Int?
+    status              TournamentStatus @default(UPCOMING)
+
+    user     User @relation(fields: [owner_id], references: [id])
+    owner_id Int
+
+    tournamentregistration TournamentRegistration[]
+    match                  Match[]
+}
+
+enum TournamentFormat {
+    SINGLE_ELIMINATION
+    DOUBLE_ELIMINATION
+}
+
+enum SeriesFormat {
+    BO1
+    BO3
+    BO5
+}
+
+enum TournamentStatus {
+    UPCOMING
+    ONGOING
+    FINISHED
+    CANCELLED
+}
+
+// ════════════════════════════════════════════════════════
+// Roster & Composition
+// ════════════════════════════════════════════════════════
 
 model Roster {
     id         Int      @id @default(autoincrement())
@@ -117,66 +196,6 @@ model CompositionLeagueOfLegendRoster {
     @@id([id_profil_player, id_roster])
 }
 
-model TeamJoinRequest {
-    id         Int                @id @default(autoincrement())
-    sent_by    RequestSender
-    status     JoinsRequestStatus
-    created_at DateTime           @default(now())
-
-    profilplayer     ProfilPlayer @relation(fields: [id_profil_player], references: [id])
-    id_profil_player Int
-
-    team    Team @relation(fields: [id_team], references: [id])
-    id_team Int
-}
-
-enum RequestSender {
-    TEAM
-    PLAYER
-}
-
-enum JoinsRequestStatus {
-    PENDING
-    ACCEPTED
-    REFUSED
-}
-
-model Tournament {
-    id                  Int              @id @default(autoincrement())
-    start_date          DateTime
-    end_time            DateTime
-    format              TournamentFormat
-    seriesFormat        SeriesFormat
-    participation_price Float?
-    cashprize           Float?
-    max_teams           Int?
-    status              TournamentStatus @default(UPCOMING)
-
-    user     User @relation(fields: [owner_id], references: [id])
-    owner_id Int
-
-    tournamentregistration TournamentRegistration[]
-    match                  Match[]
-}
-
-enum TournamentFormat {
-    SINGLE_ELIMINATION
-    DOUBLE_ELIMINATION
-}
-
-enum SeriesFormat {
-    BO1
-    BO3
-    BO5
-}
-
-enum TournamentStatus {
-    UPCOMING
-    ONGOING
-    FINISHED
-    CANCELLED
-}
-
 model TournamentRegistration {
     roster    Roster @relation(fields: [id_roster], references: [id])
     id_roster Int    @unique
@@ -186,6 +205,10 @@ model TournamentRegistration {
 
     @@id([id_roster, id_tournament])
 }
+
+// ════════════════════════════════════════════════════════
+// Matches & Games
+// ════════════════════════════════════════════════════════
 
 model Match {
     id         Int       @id @default(autoincrement())
@@ -232,8 +255,12 @@ model GameLeagueOfLegend {
     ban  Ban[]
 }
 
+// ════════════════════════════════════════════════════════
+// Champions, Picks & Bans
+// ════════════════════════════════════════════════════════
+
 model Pick {
-    id          Int      @id @default(autoincrement())
+    id          Int                  @id @default(autoincrement())
     order       Int
     champion    Champion             @relation(fields: [champion_id], references: [id])
     champion_id Int
@@ -244,7 +271,7 @@ model Pick {
 }
 
 model Ban {
-    id          Int      @id @default(autoincrement())
+    id          Int                  @id @default(autoincrement())
     order       Int
     champion    Champion             @relation(fields: [champion_id], references: [id])
     champion_id Int
