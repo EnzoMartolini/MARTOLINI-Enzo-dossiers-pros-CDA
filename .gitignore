@@ -6,3 +6,5 @@ dist/
 # Ancien dossier — supprimer manuellement après fermeture de VS Code
 RiftArena/
 .claude/
+node_modules/
+.husky
