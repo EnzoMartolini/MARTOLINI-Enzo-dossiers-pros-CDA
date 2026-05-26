@@ -48,12 +48,12 @@ export function AuthProvider({ children }) {
     return data
   }, [])
 
-  const register = useCallback(async ({ firstName, lastName, email, password }) => {
+  const register = useCallback(async ({ username, firstName, lastName, email, password }) => {
     const res = await fetch(`${API_URL}/api/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ firstName, lastName, email, password }),
+      body: JSON.stringify({ username, email, password }),
     })
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))

@@ -12,5 +12,12 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
 
+  redis:
+    image: redis:7-alpine
+    container_name: riftarena_redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+
 volumes:
   postgres_data:
