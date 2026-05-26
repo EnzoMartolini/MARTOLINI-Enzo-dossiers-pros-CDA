@@ -1,0 +1,127 @@
+@startuml package
+title Rift Arena — Diagramme de paquets (structure modulaire)
+
+package "rift-arena/" {
+
+  package "frontend/" {
+
+    package "src/" {
+
+      package "pages/" {
+        class HomePage
+        class TournamentsPage
+        class TeamsPage
+        class ProfilePage
+        class DraftPage
+        class AdminPage
+      }
+
+      package "components/" {
+        package "ui/" {
+          class Button
+          class Input
+          class Badge
+          class RoleIcon
+        }
+        class Navbar
+        class RiftArenaLogo
+        class TournamentDetailDialog
+        class CreateTournamentDialog
+        class TournamentBracket
+        class CreateTeamDialog
+        class ApplyToTeamDialog
+      }
+
+      package "contexts/" {
+        class AuthContext
+      }
+
+      package "data/" {
+        class mockTeams
+        class mockProfile
+        class mockBracket
+      }
+
+      package "utils/" {
+        class format
+        class draft
+        class bracket
+        class player
+      }
+
+      package "lib/" {
+        class profanityFilter
+        class utils
+      }
+
+      package "assets/" {
+        class "RA_logo-removebg-preview.png" as Logo
+        class "champion images" as ChampImgs
+      }
+    }
+
+    package "public/" {
+      class "favicon, robots.txt" as StaticFiles
+    }
+  }
+
+  package "backend/  <<à venir>>" {
+
+    package "src/" {
+
+      package "routes/" {
+        class authRoutes
+        class tournamentRoutes
+        class teamRoutes
+        class matchRoutes
+        class riotRoutes
+      }
+
+      package "controllers/" {
+        class AuthController
+        class TournamentController
+        class TeamController
+        class MatchController
+      }
+
+      package "models/" {
+        class User
+        class Tournament
+        class Team
+        class Match
+        class DraftAction
+      }
+
+      package "services/" {
+        class RiotService
+        class BracketService
+        class DraftService
+      }
+
+      package "middlewares/" {
+        class authMiddleware
+        class rateLimitMiddleware
+      }
+    }
+  }
+
+  package "docs/" {
+    package "uml/" {
+      class "sequence.puml"    as Seq
+      class "use-case.puml"    as UC
+      class "deployment-v1.puml" as D1
+      class "deployment-v2.puml" as D2
+      class "component.puml"   as Comp
+      class "package.puml"     as Pkg
+    }
+  }
+}
+
+pages        ..> components : <<use>>
+pages        ..> contexts   : <<use>>
+pages        ..> utils      : <<use>>
+pages        ..> data       : <<use>>
+components   ..> lib        : <<use>>
+"backend/  <<à venir>>" ..> "frontend/" : <<API REST + WebSocket>>
+
+@enduml

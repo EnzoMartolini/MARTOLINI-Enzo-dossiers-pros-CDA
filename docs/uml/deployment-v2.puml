@@ -1,0 +1,43 @@
+@startuml deployment-v2
+title Rift Arena — Déploiement V2 (cible production)
+
+node "Client" {
+  component "Navigateur" as Browser
+}
+
+node "Serveur Web\n(VPS / Cloud)" {
+  component "Nginx\n(reverse proxy + SSL)" as Nginx
+
+  node "App Node.js\n(Docker container)" {
+    component "Express API\n:3000" as API
+    component "Socket.IO\n(WebSocket)" as WS
+  }
+}
+
+node "Base de données\n(Docker container)" {
+  database "PostgreSQL\n:5432" as PG
+  database "Redis\n(sessions / cache)\n:6379" as Redis
+}
+
+cloud "Services tiers" {
+  component "Riot Games API" as RiotAPI
+  component "Google OAuth 2.0" as GoogleOAuth
+}
+
+Browser  -->  Nginx       : HTTPS :443
+Nginx    -->  API         : HTTP  :3000
+Nginx    -->  WS          : WSS   (upgrade)
+API      -->  PG          : TCP   :5432
+API      -->  Redis       : TCP   :6379
+API      -->  RiotAPI     : HTTPS (rate-limited)
+API      -->  GoogleOAuth : HTTPS (auth code flow)
+WS       -->  Browser     : événements draft / match
+
+note bottom of Redis
+  Stocke :
+  • sessions JWT
+  • état du draft en cours
+  • rate-limit Riot API
+end note
+
+@enduml

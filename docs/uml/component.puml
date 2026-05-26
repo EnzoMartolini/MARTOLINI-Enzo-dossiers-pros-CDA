@@ -1,0 +1,85 @@
+@startuml component
+title Rift Arena Frontend — Diagramme de composants
+
+package "Pages" {
+  [HomePage]
+  [TournamentsPage]
+  [TeamsPage]
+  [ProfilePage]
+  [DraftPage]
+  [AdminPage]
+}
+
+package "Composants UI génériques" {
+  [Button]
+  [Input]
+  [Badge]
+  [RoleIcon]
+  [Navbar]
+  [RiftArenaLogo]
+}
+
+package "Composants métier" {
+  [TournamentDetailDialog]
+  [CreateTournamentDialog]
+  [TournamentBracket]
+  [CreateTeamDialog]
+  [ApplyToTeamDialog]
+}
+
+package "Contextes" {
+  [AuthContext]
+}
+
+package "Données mock" {
+  [mockTeams]
+  [mockProfile]
+  [mockBracket]
+}
+
+package "Utils" {
+  [format.js]
+  [draft.js]
+  [bracket.js]
+  [player.js]
+}
+
+package "Lib" {
+  [profanityFilter.js]
+  [utils.js\n(cn)]
+}
+
+' ── Pages → Composants ──────────────────────────
+TournamentsPage   --> TournamentDetailDialog
+TournamentsPage   --> CreateTournamentDialog
+TournamentsPage   --> TournamentBracket
+TeamsPage         --> CreateTeamDialog
+TeamsPage         --> ApplyToTeamDialog
+ProfilePage       --> AuthContext
+DraftPage         --> Navbar
+AdminPage         --> [format.js]
+
+' ── Composants → UI ─────────────────────────────
+CreateTournamentDialog --> Button
+CreateTournamentDialog --> Input
+CreateTeamDialog       --> Button
+CreateTeamDialog       --> Input
+TournamentDetailDialog --> Badge
+TeamsPage              --> RoleIcon
+
+' ── Pages → Utils ───────────────────────────────
+TournamentsPage  --> [format.js]
+DraftPage        --> [draft.js]
+TournamentBracket --> [bracket.js]
+ProfilePage      --> [player.js]
+
+' ── Composants → Lib ────────────────────────────
+CreateTeamDialog --> [profanityFilter.js]
+Button           --> [utils.js\n(cn)]
+
+' ── Pages → Données ─────────────────────────────
+TeamsPage        --> mockTeams
+ProfilePage      --> mockProfile
+TournamentBracket --> mockBracket
+
+@enduml

@@ -1,0 +1,75 @@
+@startuml use-case
+title Rift Arena — Diagramme de cas d'utilisation
+
+left to right direction
+
+actor Visiteur     as V
+actor Joueur       as J
+actor Organisateur as O
+actor Administrateur as ADM
+
+J    --|> V
+O    --|> J
+ADM  --|> O
+
+rectangle "Rift Arena" {
+
+  ' ── Visiteur ──────────────────────────────────
+  usecase "Consulter les tournois"   as UC1
+  usecase "Consulter les équipes"    as UC2
+  usecase "S'inscrire / Se connecter" as UC3
+
+  V --> UC1
+  V --> UC2
+  V --> UC3
+
+  ' ── Joueur ─────────────────────────────────────
+  usecase "Gérer son profil"          as UC4
+  usecase "Renseigner son Riot ID"    as UC5
+  usecase "Créer une équipe"          as UC6
+  usecase "Rejoindre une équipe"      as UC7
+  usecase "Quitter une équipe"        as UC8
+  usecase "Participer au draft"       as UC9
+  usecase "S'inscrire à un tournoi"   as UC10
+
+  J --> UC4
+  J --> UC5
+  J --> UC6
+  J --> UC7
+  J --> UC8
+  J --> UC9
+  J --> UC10
+
+  UC10 ..> UC7 : <<include>>
+  UC9  ..> UC10 : <<include>>
+
+  ' ── Organisateur ────────────────────────────────
+  usecase "Créer un tournoi"          as UC11
+  usecase "Gérer les inscriptions"    as UC12
+  usecase "Lancer un match"           as UC13
+  usecase "Saisir les résultats"      as UC14
+  usecase "Générer le bracket"        as UC15
+
+  O --> UC11
+  O --> UC12
+  O --> UC13
+  O --> UC14
+  O --> UC15
+
+  UC13 ..> UC15 : <<include>>
+
+  ' ── Administrateur ──────────────────────────────
+  usecase "Modérer les contenus"      as UC16
+  usecase "Gérer les utilisateurs"    as UC17
+  usecase "Accéder au dashboard admin" as UC18
+  usecase "Bannir un joueur"          as UC19
+
+  ADM --> UC16
+  ADM --> UC17
+  ADM --> UC18
+  ADM --> UC19
+
+  UC19 ..> UC17 : <<extend>>
+}
+
+@enduml

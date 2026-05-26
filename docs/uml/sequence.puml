@@ -1,0 +1,56 @@
+@startuml sequence
+title Rift Arena — Diagramme de séquence (flux principal)
+
+actor       Joueur       as J
+actor       Organisateur as O
+participant "Front React" as F
+participant "API Node.js" as A
+participant "PostgreSQL"  as DB
+participant "Riot API"    as R
+participant "WebSocket"   as WS
+
+== Authentification ==
+J  -> F  : Accède à /login
+F  -> A  : POST /api/auth/google
+A  -> DB : SELECT user WHERE email
+DB -> A  : user | null
+A  -> J  : JWT
+J  -> F  : Stocke token (localStorage)
+
+== Profil LoL ==
+J  -> F  : Saisit Riot ID (ex. Pseudo#EUW)
+F  -> A  : GET /api/riot/rank?riotId=Pseudo%23EUW
+A  -> R  : GET /lol/summoner/v4 + /lol/league/v4
+R  -> A  : summoner + rank data
+A  -> DB : UPDATE users SET rank, wins, losses
+A  -> F  : { rank, wins, losses }
+F  -> J  : Affiche rang + statistiques
+
+== Création de tournoi ==
+O  -> F  : Soumet formulaire CreateTournamentDialog
+F  -> A  : POST /api/tournaments  { nom, format, start_time, … }
+A  -> DB : INSERT tournament (status = DRAFT)
+DB -> A  : tournament.id
+A  -> F  : 201 { tournament }
+F  -> O  : Nouvelle card affichée dans la liste
+
+== Inscription d'équipe ==
+J  -> F  : Clique "S'inscrire" sur un tournoi OPEN
+F  -> A  : POST /api/tournaments/:id/register  { teamId }
+A  -> DB : Vérifie 5 membres titulaires (RG-011)
+A  -> DB : Vérifie places disponibles (RG-013)
+DB -> A  : OK
+A  -> F  : 200 { slot confirmé }
+F  -> J  : Badge "Inscrit"
+
+== Lancement du draft ==
+O  -> F  : Lance le match via dashboard
+F  -> A  : POST /api/matches/:id/draft/start
+A  -> WS : Broadcast { phase: 0, turn: "blue" }
+WS -> J  : Reçoit état du draft en temps réel
+J  -> F  : Sélectionne champion
+F  -> A  : POST /api/matches/:id/draft/pick  { champion, slot }
+A  -> DB : INSERT draft_action
+A  -> WS : Broadcast état mis à jour
+
+@enduml

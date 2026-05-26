@@ -1,0 +1,27 @@
+@startuml deployment-v1
+title Rift Arena — Déploiement V1 (état actuel — SPA statique)
+
+node "Navigateur\n(Chrome / Firefox)" as Browser {
+  component "React SPA\n(Vite build)" as SPA
+}
+
+node "CDN / Hébergement statique\n(ex. Vercel / Netlify)" as CDN {
+  artifact "dist/\n(HTML + JS + CSS)" as Build
+}
+
+cloud "Riot CDN" as RiotCDN {
+  component "Assets champions\n(images, icônes)" as RiotAssets
+}
+
+Browser --> CDN       : HTTPS — charge l'app
+SPA     --> RiotCDN   : HTTPS — champion splash arts
+Build   ..> SPA       : servi au navigateur
+
+note right of SPA
+  Aucun backend propre.
+  Toutes les données sont
+  des mocks locaux (JS).
+  Authentification simulée.
+end note
+
+@enduml
