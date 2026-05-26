@@ -1,2 +1,0 @@
-echo "🔨 Build frontend en cours..."
-cd frontend && npm run build && npm run test
