@@ -4,6 +4,7 @@ import cors from 'cors'
 import authRoutes from './routes/auth.routes.js'
 import usersRoutes from './routes/users.routes.js'
 import profilPlayerLeagueOfLegendRoutes from './routes/profilPlayerLeagueOfLegend.routes.js'
+import teamRoutes from './routes/team.routes.js'
 
 const app = express()
 
@@ -21,5 +22,6 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes)
 app.use('/api/users', usersRoutes)
 app.use('/api/profilPlayerLeagueOfLegend', profilPlayerLeagueOfLegendRoutes)
+app.use('/api/teams', teamRoutes)
 
 export default app
