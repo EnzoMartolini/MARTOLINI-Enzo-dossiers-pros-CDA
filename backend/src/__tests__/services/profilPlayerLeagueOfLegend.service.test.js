@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals'
 
 // ── Mocks ──────────────────────────────────────────────
-const mockPrismaUser = {
+const mockPrismaProfilPlayer = {
   findFirst: jest.fn(),
   findUnique: jest.fn(),
   create: jest.fn(),
@@ -10,148 +10,175 @@ const mockPrismaUser = {
 }
 
 jest.unstable_mockModule('../../../prisma/prisma.js', () => ({
-  prisma: { user: mockPrismaUser },
-}))
-
-jest.unstable_mockModule('bcrypt', () => ({
-  default: { hash: jest.fn().mockResolvedValue('hashed_password') },
+  prisma: { profilPlayerLeagueOfLegend: mockPrismaProfilPlayer },
 }))
 
 // ── Import après mocks ────────────────────────────────
-let createUserService, findUserService, updateUserService, deleteUserService
+let createProfilPlayerLeagueOfLegendService,
+    findProfilPlayerLeagueOfLegendService,
+    updateProfilPlayerLeagueOfLegendService,
+    deleteProfilPlayerLeagueOfLegendService
 
-const mod = await import('../../services/users.service.js')
-createUserService = mod.createUserService
-findUserService = mod.findUserService
-updateUserService = mod.updateUserService
-deleteUserService = mod.deleteUserService
+const mod = await import('../../services/profilPlayerLeagueOfLegend.service.js')
+createProfilPlayerLeagueOfLegendService = mod.createProfilPlayerLeagueOfLegendService
+findProfilPlayerLeagueOfLegendService = mod.findProfilPlayerLeagueOfLegendService
+updateProfilPlayerLeagueOfLegendService = mod.updateProfilPlayerLeagueOfLegendService
+deleteProfilPlayerLeagueOfLegendService = mod.deleteProfilPlayerLeagueOfLegendService
 
 // ── Helpers ────────────────────────────────────────────
-const fakeUser = {
+const fakeProfil = {
   id: 1,
-  username: 'testuser',
-  mail: 'test@mail.com',
-  password: 'hashed_password',
-  role: 'PLAYER',
+  id_user: 42,
+  puuid: 'abc-123-puuid',
+  role: 'MID',
+  rank: 'GOLD',
+  team_id: null,
   created_at: new Date(),
 }
-
-const { password: _, ...safeUser } = fakeUser
 
 beforeEach(() => jest.clearAllMocks())
 
 // ════════════════════════════════════════════════════════
-// createUserService
+// createProfilPlayerLeagueOfLegendService
 // ════════════════════════════════════════════════════════
-describe('createUserService', () => {
-  it('crée un utilisateur et retourne sans le password', async () => {
-    mockPrismaUser.findFirst.mockResolvedValue(null)
-    mockPrismaUser.create.mockResolvedValue(fakeUser)
+describe('createProfilPlayerLeagueOfLegendService', () => {
+  it('crée un profil et le retourne', async () => {
+    mockPrismaProfilPlayer.findFirst.mockResolvedValue(null)
+    mockPrismaProfilPlayer.create.mockResolvedValue(fakeProfil)
 
-    const result = await createUserService({
-      username: 'testuser',
-      mail: 'test@mail.com',
-      password: 'plaintext',
+    const result = await createProfilPlayerLeagueOfLegendService({
+      userId: 42,
+      puuid: 'abc-123-puuid',
+      role: 'MID',
+      rank: 'GOLD',
     })
 
-    expect(mockPrismaUser.findFirst).toHaveBeenCalled()
-    expect(mockPrismaUser.create).toHaveBeenCalled()
-    expect(result).toEqual(safeUser)
-    expect(result).not.toHaveProperty('password')
+    expect(mockPrismaProfilPlayer.findFirst).toHaveBeenCalledWith({
+      where: { id_user: 42 },
+    })
+    expect(mockPrismaProfilPlayer.create).toHaveBeenCalledWith({
+      data: { id_user: 42, puuid: 'abc-123-puuid', role: 'MID', rank: 'GOLD' },
+    })
+    expect(result).toEqual(fakeProfil)
   })
 
   it('throw si champs manquants', async () => {
-    await expect(createUserService({ username: 'test' }))
-      .rejects.toThrow('username, password et mail requis')
+    await expect(createProfilPlayerLeagueOfLegendService({ userId: 42 }))
+      .rejects.toThrow()
   })
 
-  it('throw si username ou mail déjà existant', async () => {
-    mockPrismaUser.findFirst.mockResolvedValue(fakeUser)
+  it('throw si profil déjà existant', async () => {
+    mockPrismaProfilPlayer.findFirst.mockResolvedValue(fakeProfil)
 
     await expect(
-      createUserService({ username: 'testuser', mail: 'test@mail.com', password: 'pass' })
-    ).rejects.toThrow('Mail ou pseudo déjà existant')
+      createProfilPlayerLeagueOfLegendService({
+        userId: 42, puuid: 'abc', role: 'MID', rank: 'GOLD',
+      })
+    ).rejects.toThrow('Profil de joueur déjà existant')
   })
 })
 
 // ════════════════════════════════════════════════════════
-// findUserService
+// findProfilPlayerLeagueOfLegendService
 // ════════════════════════════════════════════════════════
-describe('findUserService', () => {
-  it('retourne un utilisateur sans password', async () => {
-    mockPrismaUser.findUnique.mockResolvedValue(fakeUser)
+describe('findProfilPlayerLeagueOfLegendService', () => {
+  it('retourne un profil par profilPlayerId', async () => {
+    mockPrismaProfilPlayer.findUnique.mockResolvedValue(fakeProfil)
 
-    const result = await findUserService({ username: 'testuser' })
+    const result = await findProfilPlayerLeagueOfLegendService({ profilPlayerId: 1 })
 
-    expect(result).toEqual(safeUser)
-    expect(result).not.toHaveProperty('password')
-  })
-
-  it('throw si username manquant', async () => {
-    await expect(findUserService({})).rejects.toThrow('username requis')
-  })
-
-  it('throw si utilisateur introuvable', async () => {
-    mockPrismaUser.findUnique.mockResolvedValue(null)
-
-    await expect(findUserService({ username: 'ghost' }))
-      .rejects.toThrow('Utilisateur introuvable')
-  })
-})
-
-// ════════════════════════════════════════════════════════
-// updateUserService
-// ════════════════════════════════════════════════════════
-describe('updateUserService', () => {
-  it('met à jour le mail', async () => {
-    const updated = { ...fakeUser, mail: 'new@mail.com' }
-    mockPrismaUser.update.mockResolvedValue(updated)
-
-    const result = await updateUserService({
-      userId: 1,
-      data: { mail: 'new@mail.com' },
-    })
-
-    const { password: _, ...expected } = updated
-    expect(result).toEqual(expected)
-  })
-
-  it('met à jour le password (hashé)', async () => {
-    mockPrismaUser.update.mockResolvedValue(fakeUser)
-
-    await updateUserService({ userId: 1, data: { password: 'newpass' } })
-
-    expect(mockPrismaUser.update).toHaveBeenCalledWith({
+    expect(mockPrismaProfilPlayer.findUnique).toHaveBeenCalledWith({
       where: { id: 1 },
-      data: { password: 'hashed_password' },
     })
+    expect(result).toEqual(fakeProfil)
   })
 
-  it('throw si userId manquant', async () => {
-    await expect(updateUserService({ data: { mail: 'a@b.com' } }))
-      .rejects.toThrow('userId requis')
+  it('retourne un profil par userId', async () => {
+    mockPrismaProfilPlayer.findUnique.mockResolvedValue(fakeProfil)
+
+    const result = await findProfilPlayerLeagueOfLegendService({ userId: 42 })
+
+    expect(mockPrismaProfilPlayer.findUnique).toHaveBeenCalledWith({
+      where: { id_user: 42 },
+    })
+    expect(result).toEqual(fakeProfil)
+  })
+
+  it('throw si aucun identifiant fourni', async () => {
+    await expect(findProfilPlayerLeagueOfLegendService({}))
+      .rejects.toThrow('profilPlayerId ou userId requis')
+  })
+
+  it('throw si profil introuvable', async () => {
+    mockPrismaProfilPlayer.findUnique.mockResolvedValue(null)
+
+    await expect(findProfilPlayerLeagueOfLegendService({ userId: 999 }))
+      .rejects.toThrow()
+  })
+})
+
+// ════════════════════════════════════════════════════════
+// updateProfilPlayerLeagueOfLegendService
+// ════════════════════════════════════════════════════════
+describe('updateProfilPlayerLeagueOfLegendService', () => {
+  it('met à jour le rank', async () => {
+    const updated = { ...fakeProfil, rank: 'PLATINUM' }
+    mockPrismaProfilPlayer.update.mockResolvedValue(updated)
+
+    const result = await updateProfilPlayerLeagueOfLegendService({
+      profilPlayerId: 1,
+      data: { rank: 'PLATINUM' },
+    })
+
+    expect(mockPrismaProfilPlayer.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: { rank: 'PLATINUM' },
+    })
+    expect(result).toEqual(updated)
+  })
+
+  it('met à jour le role', async () => {
+    const updated = { ...fakeProfil, role: 'ADC' }
+    mockPrismaProfilPlayer.update.mockResolvedValue(updated)
+
+    const result = await updateProfilPlayerLeagueOfLegendService({
+      profilPlayerId: 1,
+      data: { role: 'ADC' },
+    })
+
+    expect(mockPrismaProfilPlayer.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: { role: 'ADC' },
+    })
+    expect(result).toEqual(updated)
+  })
+
+  it('throw si profilPlayerId manquant', async () => {
+    await expect(updateProfilPlayerLeagueOfLegendService({ data: { rank: 'GOLD' } }))
+      .rejects.toThrow('profilPlayerId requis')
   })
 
   it('throw si aucune donnée à modifier', async () => {
-    await expect(updateUserService({ userId: 1, data: {} }))
+    await expect(updateProfilPlayerLeagueOfLegendService({ profilPlayerId: 1, data: {} }))
       .rejects.toThrow('Aucune donnée à modifier')
   })
 })
 
 // ════════════════════════════════════════════════════════
-// deleteUserService
+// deleteProfilPlayerLeagueOfLegendService
 // ════════════════════════════════════════════════════════
-describe('deleteUserService', () => {
-  it('supprime et retourne le user sans password', async () => {
-    mockPrismaUser.delete.mockResolvedValue(fakeUser)
+describe('deleteProfilPlayerLeagueOfLegendService', () => {
+  it('supprime et retourne le profil', async () => {
+    mockPrismaProfilPlayer.delete.mockResolvedValue(fakeProfil)
 
-    const result = await deleteUserService({ userId: 1 })
+    const result = await deleteProfilPlayerLeagueOfLegendService({ profilPlayerId: 1 })
 
-    expect(mockPrismaUser.delete).toHaveBeenCalledWith({ where: { id: 1 } })
-    expect(result).toEqual(safeUser)
+    expect(mockPrismaProfilPlayer.delete).toHaveBeenCalledWith({ where: { id: 1 } })
+    expect(result).toEqual(fakeProfil)
   })
 
-  it('throw si userId manquant', async () => {
-    await expect(deleteUserService({})).rejects.toThrow('userId requis')
+  it('throw si profilPlayerId manquant', async () => {
+    await expect(deleteProfilPlayerLeagueOfLegendService({}))
+      .rejects.toThrow('profilPlayerId requis')
   })
 })
