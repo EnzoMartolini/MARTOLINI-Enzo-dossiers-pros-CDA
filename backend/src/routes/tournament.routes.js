@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { requireAuth } from '../middlewares/requireAuth.js'
+import { requireAuth } from '../middlewares/{/*requireAuth*/}.js'
 import {
   createTournament,
   getTournaments,
@@ -13,8 +13,8 @@ const router = Router()
 router.get('/', getTournaments)
 router.get('/:id', getTournamentById)
 
-router.post('/', requireAuth, createTournament)
-router.post('/:id/register', requireAuth, registerRoster)
-router.post('/:id/start', requireAuth, startTournament)
+router.post('/', {/*requireAuth*/}, createTournament)
+router.post('/:id/register', {/*requireAuth*/}, registerRoster)
+router.post('/:id/start', {/*requireAuth*/}, startTournament)
 
 export default router
