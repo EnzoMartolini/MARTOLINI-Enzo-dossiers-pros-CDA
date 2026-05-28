@@ -69,7 +69,7 @@ export const invitePlayer = async (req, res) => {
 
 export const handleRequest = async (req, res) => {
   try {
-    const { status } = req.body
+    const { status } = req.body ?? {}
     if (!['ACCEPTED', 'REFUSED'].includes(status)) {
       return res.status(400).json({ message: 'status doit être ACCEPTED ou REFUSED' })
     }
