@@ -11,7 +11,7 @@ export const createUser = async (req, res) => {
 
 export const findUser = async (req, res) => {
   try {
-    const user = await findUserService(req.query);
+    const user = await findUserService(req.body);
     res.status(200).json(user);
   } catch (error) {
     res.status(400).json({ error: error.message });

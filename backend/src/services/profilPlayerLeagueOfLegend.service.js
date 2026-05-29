@@ -61,3 +61,25 @@ export const deleteProfilPlayerLeagueOfLegendService = async ({profilPlayerId}) 
 
     return profilPlayer
 }
+
+export const listProfilPlayerLeagueOfLegendService = async ({ search, page = 1, limit = 20 }) => {
+
+  console.log({search: search})
+  const where = {}
+  if (search?.role)  where.role = search.role.toUpperCase();
+  if (search?.rank)  where.rank = { contains: search.rank, mode: 'insensitive' }
+  if (search?.team_id)  where.team_id = parseInt(search.team_id)
+
+  const profilPlayer = await prisma.profilPlayerLeagueOfLegend.findMany({
+    where,
+    skip: (page -1)*limit,
+    take:limit,
+    include: {
+      user: { select: { id: true, username: true } },
+      team: { select: { id: true, name: true, tag: true } }
+    }
+  })
+
+  return profilPlayer
+
+}

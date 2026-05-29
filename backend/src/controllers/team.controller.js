@@ -14,7 +14,7 @@ export const createTeam = async (req, res) => {
   try {
     const { name, tag } = req.body
     if (!name || !tag) return res.status(400).json({ message: 'name et tag requis' })
-    const team = await createTeamService({ name, tag, userId: req.user.id })
+    const team = await createTeamService({ name, tag, userId: req.body.userId })
     res.status(201).json(team)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })

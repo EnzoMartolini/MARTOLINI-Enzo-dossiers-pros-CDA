@@ -1,4 +1,4 @@
-import { createProfilPlayerLeagueOfLegendService, findProfilPlayerLeagueOfLegendService, updateProfilPlayerLeagueOfLegendService, deleteProfilPlayerLeagueOfLegendService } from '../services/profilPlayerLeagueOfLegend.service.js';
+import { createProfilPlayerLeagueOfLegendService, findProfilPlayerLeagueOfLegendService, updateProfilPlayerLeagueOfLegendService, deleteProfilPlayerLeagueOfLegendService, listProfilPlayerLeagueOfLegendService } from '../services/profilPlayerLeagueOfLegend.service.js';
 
 export const createProfilPlayerLeagueOfLegend = async (req, res) => {
   try {
@@ -43,3 +43,14 @@ export const deleteProfilPlayerLeagueOfLegend = async (req, res) => {
     res.status(400).json({ error: error.message });
   }
 };
+
+export const listProfilPlayer = async (req, res) => {
+  try {
+    const players = await listProfilPlayerLeagueOfLegendService({
+      search: req.query
+    });
+    res.status(200).json(players)
+  } catch (error) {
+    
+  }
+} 

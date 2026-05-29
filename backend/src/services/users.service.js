@@ -27,7 +27,7 @@ export const findUserService = async ({ username }) => {
   if(!username) throw new Error ('username requis');
 
   const user = await prisma.user.findUnique({
-    where: { username } 
+    where: { username }
   })
   
   if (!user) {

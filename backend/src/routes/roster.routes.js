@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { requireAuth } from '../middlewares/{/*requireAuth*/}.js'
+import { requireAuth } from '../middlewares/requireAuth.js'
 import {
   createRoster,
   getRosters,
@@ -10,8 +10,8 @@ import {
 const router = Router({ mergeParams: true })
 
 router.get('/', getRosters)
-router.post('/', {/*requireAuth*/}, createRoster)
-router.post('/:rosterId/members', {/*requireAuth*/}, addPlayerToRoster)
-router.delete('/:rosterId/members/:profilId', {/*requireAuth*/}, removePlayerFromRoster)
+router.post('/',  createRoster)
+router.post('/:rosterId/members',  addPlayerToRoster)
+router.delete('/:rosterId/members/:profilId',  removePlayerFromRoster)
 
 export default router
