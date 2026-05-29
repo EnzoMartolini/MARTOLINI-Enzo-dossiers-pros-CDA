@@ -102,6 +102,3 @@ export const listUserService = async ({ search, page = 1, limit = 20 }) => {
   return user
 
 }
-
-const user = await listUserService({})
-console.log(user)
