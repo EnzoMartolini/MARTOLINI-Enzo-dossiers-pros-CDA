@@ -5,6 +5,7 @@ const usersRoutes = Router()
 
 usersRoutes.post('/', createUser)
 usersRoutes.get('/', findUser)
+// usersRoutes.get('/list', findUser)
 usersRoutes.patch('/:id', updateUser)
 usersRoutes.delete('/:id', deleteUser)
 

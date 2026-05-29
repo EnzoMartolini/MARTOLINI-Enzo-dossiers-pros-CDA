@@ -77,3 +77,31 @@ export const deleteUserService = async ({userId}) => {
 
     return safeUser
 }
+
+export const listUserService = async ({ search, page = 1, limit = 20 }) => {
+
+  const where = {}
+  if (search?.username)  where.username = { contains: search.username, mode: 'insensitive' };
+  if (search?.mail)  where.mail = { contains: search.mail, mode: 'insensitive' };
+  if (search?.role)  where.role = search.role.toUpperCase()
+
+  const user = await prisma.user.findMany({
+    where,
+    skip: (page -1)*limit,
+    take:limit,
+    select: {
+      id: true,
+      username: true,
+      mail: true,
+      role: true,
+      created_at: true,
+    }
+  })
+
+
+  return user
+
+}
+
+const user = await listUserService({})
+console.log(user)

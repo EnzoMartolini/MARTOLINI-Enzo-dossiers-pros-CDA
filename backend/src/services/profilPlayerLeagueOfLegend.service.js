@@ -64,7 +64,6 @@ export const deleteProfilPlayerLeagueOfLegendService = async ({profilPlayerId}) 
 
 export const listProfilPlayerLeagueOfLegendService = async ({ search, page = 1, limit = 20 }) => {
 
-  console.log({search: search})
   const where = {}
   if (search?.role)  where.role = search.role.toUpperCase();
   if (search?.rank)  where.rank = { contains: search.rank, mode: 'insensitive' }
