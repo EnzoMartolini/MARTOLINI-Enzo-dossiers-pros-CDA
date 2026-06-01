@@ -10,21 +10,25 @@ import {
   cancelRequest,
   kickMember,
   transferOwner,
+  updateTeam,
+  deleteTeam
 } from '../controllers/team.controller.js'
 
-const router = Router()
+const teamRoutes = Router()
 
 // Routes publiques
-router.get('/', getTeams)
-router.get('/:id', getTeamById)
+teamRoutes.get('/', getTeams)
+teamRoutes.get('/:id', getTeamById)
 
 // Routes protégées
-router.post('/',  createTeam)
-router.post('/:id/requests',  joinRequest)
-router.post('/:id/invites',  invitePlayer)
-router.patch('/:id/requests/:requestId',  handleRequest)
-router.delete('/requests/:requestId',  cancelRequest)
-router.delete('/:id/members/:username',  kickMember)
-router.patch('/:id/captain',  transferOwner)
+teamRoutes.post('/',  createTeam)
+teamRoutes.patch('/:id', updateTeam)
+teamRoutes.delete('/:id', deleteTeam)
+teamRoutes.post('/:id/requests',  joinRequest)
+teamRoutes.post('/:id/invites',  invitePlayer)
+teamRoutes.patch('/:id/requests/:requestId',  handleRequest)
+teamRoutes.delete('/requests/:requestId',  cancelRequest)
+teamRoutes.delete('/:id/members/:username',  kickMember)
+teamRoutes.patch('/:id/captain',  transferOwner)
 
-export default router
+export default teamRoutes

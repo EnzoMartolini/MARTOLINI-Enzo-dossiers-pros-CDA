@@ -73,6 +73,36 @@ export const getTeamByIdService = async (teamId) => {
 
   return formatTeam(team)
 }
+export const updateTeamService = async ({id, data}) => {
+
+  if (!id) throw new Error("teamId requis");
+
+  if (!data?.name && !data?.game && !data?.tag) {  
+  throw new Error("Aucune donnée à modifier");
+  }
+
+  const team = await prisma.team.update({
+    where: {id: id},
+    data: {
+      ...(data?.name && { name: data.name}),
+      ...(data?.tag && { tag: data.tag }),
+      ...(data?.game && { game: data.game })
+    },
+  });
+
+  return team;
+
+}
+
+export const deleteTeamService = async ({id}) => {
+  if (!id) throw new Error("teamId requis")
+
+    const team = await prisma.team.delete({
+      where: { id: id}
+    })
+
+    return team
+}
 
 // ── Joueur postule à une équipe ───────────────────────────────────────────────
 // RG-020 : doit avoir un profil joueur

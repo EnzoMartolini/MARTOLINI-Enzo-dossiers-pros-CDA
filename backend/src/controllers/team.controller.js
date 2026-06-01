@@ -8,6 +8,8 @@ import {
   cancelRequestService,
   kickMemberService,
   transferOwnerService,
+  updateTeamService,
+  deleteTeamService
 } from '../services/team.service.js'
 
 export const createTeam = async (req, res) => {
@@ -39,6 +41,28 @@ export const getTeamById = async (req, res) => {
     res.status(err.status ?? 500).json({ message: err.message })
   }
 }
+
+export const updateTeam = async (req, res) => {
+  try {
+     const user = await updateTeamService({
+      id: parseInt(req.params.id),
+      data: req.body
+    });
+
+    res.status(200).json(user);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+};
+
+export const deleteTeam = async (req, res) => {
+  try {
+    const team = await deleteTeamService ({id : parseInt(req.params.id)});
+    res.status(200).json(team);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+};
 
 export const joinRequest = async (req, res) => {
   try {
