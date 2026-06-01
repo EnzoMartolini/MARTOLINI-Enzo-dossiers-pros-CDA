@@ -1,11 +1,5 @@
 import { prisma } from '../../prisma/prisma.js'
 
-// ── Créer une équipe ──────────────────────────────────────────────────────────
-// RG-011 : tag 2–5 chars majuscules unique
-// RG-012 : nom 3–50 chars unique
-// RG-013 : pas besoin de profil joueur
-// RG-014 : un user ne peut être owner que d'une seule équipe
-
 export const createTeamService = async ({ name, tag, userId }) => {
   const existing = await prisma.team.findFirst({
     where: { OR: [{ name }, { tag }] },
@@ -33,8 +27,6 @@ export const createTeamService = async ({ name, tag, userId }) => {
   return team
 }
 
-// ── Liste des équipes ─────────────────────────────────────────────────────────
-
 export const getTeamsService = async ({ search } = {}) => {
   const teams = await prisma.team.findMany({
     where: search
@@ -51,8 +43,6 @@ export const getTeamsService = async ({ search } = {}) => {
 
   return teams.map(formatTeam)
 }
-
-// ── Détail d'une équipe ───────────────────────────────────────────────────────
 
 export const getTeamByIdService = async (teamId) => {
   const team = await prisma.team.findUnique({
@@ -73,137 +63,34 @@ export const getTeamByIdService = async (teamId) => {
 
   return formatTeam(team)
 }
-export const updateTeamService = async ({id, data}) => {
 
-  if (!id) throw new Error("teamId requis");
-
-  if (!data?.name && !data?.game && !data?.tag) {  
-  throw new Error("Aucune donnée à modifier");
+export const updateTeamService = async ({ id, data }) => {
+  if (!id) throw new Error('teamId requis')
+  if (!data?.name && !data?.game && !data?.tag) {
+    throw new Error('Aucune donnée à modifier')
   }
 
   const team = await prisma.team.update({
-    where: {id: id},
+    where: { id },
     data: {
-      ...(data?.name && { name: data.name}),
+      ...(data?.name && { name: data.name }),
       ...(data?.tag && { tag: data.tag }),
-      ...(data?.game && { game: data.game })
+      ...(data?.game && { game: data.game }),
     },
-  });
-
-  return team;
-
-}
-
-export const deleteTeamService = async ({id}) => {
-  if (!id) throw new Error("teamId requis")
-
-    const team = await prisma.team.delete({
-      where: { id: id}
-    })
-
-    return team
-}
-
-// ── Joueur postule à une équipe ───────────────────────────────────────────────
-// RG-020 : doit avoir un profil joueur
-
-export const joinRequestService = async ({ teamId, userId }) => {
-  const profil = await prisma.profilPlayerLeagueOfLegend.findUnique({ where: { id_user: userId } })
-  if (!profil) {
-    throw Object.assign(new Error('Vous devez avoir un profil joueur pour rejoindre une équipe'), { status: 403 })
-  }
-
-  if (profil.team_id === teamId) {
-    throw Object.assign(new Error('Vous êtes déjà membre de cette équipe'), { status: 409 })
-  }
-
-  const existing = await prisma.teamJoinRequest.findFirst({
-    where: { id_user: userId, id_team: teamId, status: 'PENDING' },
-  })
-  if (existing) {
-    throw Object.assign(new Error('Une demande est déjà en attente pour cette équipe'), { status: 409 })
-  }
-
-  const request = await prisma.teamJoinRequest.create({
-    data: { id_user: userId, id_team: teamId, sent_by: 'PLAYER' },
   })
 
-  return request
+  return team
 }
 
-// ── Owner invite un joueur ────────────────────────────────────────────────────
-// RG-017 : owner only
-// RG-018 : une seule invitation PENDING par équipe
+export const deleteTeamService = async ({ id }) => {
+  if (!id) throw new Error('teamId requis')
 
-export const invitePlayerService = async ({ teamId, targetUsername, ownerId }) => {
-  const team = await prisma.team.findUnique({ where: { id: teamId } })
-  if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
-  if (team.owner_id !== ownerId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
-
-  const target = await prisma.user.findUnique({ where: { username: targetUsername } })
-  if (!target) throw Object.assign(new Error('Joueur introuvable'), { status: 404 })
-
-  const existing = await prisma.teamJoinRequest.findFirst({
-    where: { id_user: target.id, id_team: teamId, status: 'PENDING' },
-  })
-  if (existing) {
-    throw Object.assign(new Error('Une invitation est déjà en attente pour ce joueur'), { status: 409 })
-  }
-
-  const request = await prisma.teamJoinRequest.create({
-    data: { id_user: target.id, id_team: teamId, sent_by: 'TEAM' },
+  const team = await prisma.team.delete({
+    where: { id },
   })
 
-  return request
+  return team
 }
-
-// ── Owner accepte ou rejette une demande ─────────────────────────────────────
-// RG-019 / RG-021 : si acceptée → profil joueur rejoint l'équipe (team_id mis à jour)
-
-export const handleRequestService = async ({ requestId, teamId, ownerId, status }) => {
-  const team = await prisma.team.findUnique({ where: { id: teamId } })
-  if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
-  if (team.owner_id !== ownerId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
-
-  const request = await prisma.teamJoinRequest.findUnique({ where: { id: requestId } })
-  if (!request || request.id_team !== teamId) {
-    throw Object.assign(new Error('Demande introuvable'), { status: 404 })
-  }
-  if (request.status !== 'PENDING') {
-    throw Object.assign(new Error('Cette demande a déjà été traitée'), { status: 409 })
-  }
-
-  const updated = await prisma.teamJoinRequest.update({
-    where: { id: requestId },
-    data: { status },
-  })
-
-  if (status === 'ACCEPTED') {
-    await prisma.profilPlayerLeagueOfLegend.update({
-      where: { id_user: request.id_user },
-      data: { team_id: teamId },
-    })
-  }
-
-  return updated
-}
-
-// ── Joueur annule sa propre demande ───────────────────────────────────────────
-
-export const cancelRequestService = async ({ requestId, userId }) => {
-  const request = await prisma.teamJoinRequest.findUnique({ where: { id: requestId } })
-  if (!request) throw Object.assign(new Error('Demande introuvable'), { status: 404 })
-  if (request.id_user !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
-  if (request.status !== 'PENDING') {
-    throw Object.assign(new Error('Impossible d\'annuler une demande déjà traitée'), { status: 409 })
-  }
-
-  await prisma.teamJoinRequest.delete({ where: { id: requestId } })
-}
-
-// ── Owner exclut un membre ────────────────────────────────────────────────────
-// RG-050 : owner only
-// RG-051 : owner ne peut pas se retirer lui-même
 
 export const kickMemberService = async ({ teamId, targetUsername, ownerId }) => {
   const team = await prisma.team.findUnique({ where: { id: teamId } })
@@ -230,9 +117,6 @@ export const kickMemberService = async ({ teamId, targetUsername, ownerId }) => 
   })
 }
 
-// ── Transfert du rôle d'owner ─────────────────────────────────────────────────
-// RG-051 : owner ne peut pas quitter sans transférer
-
 export const transferOwnerService = async ({ teamId, newOwnerUsername, currentOwnerId }) => {
   const team = await prisma.team.findUnique({ where: { id: teamId } })
   if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
@@ -257,8 +141,6 @@ export const transferOwnerService = async ({ teamId, newOwnerUsername, currentOw
 
   return updated
 }
-
-// ── Helper ────────────────────────────────────────────────────────────────────
 
 const formatTeam = (team) => ({
   id: team.id,
