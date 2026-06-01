@@ -1,11 +1,11 @@
 import { Router } from 'express'
-import { createProfilPlayerLeagueOfLegend, findProfilPlayerLeagueOfLegend, updateProfilPlayerLeagueOfLegend, deleteProfilPlayerLeagueOfLegend, listProfilPlayer } from '../controllers/profilPlayerLeagueOfLegend.controller.js'
+import { createProfilPlayerLeagueOfLegend, getProfilPlayerLeagueOfLegendById, updateProfilPlayerLeagueOfLegend, deleteProfilPlayerLeagueOfLegend, getProfilPlayer } from '../controllers/profilPlayerLeagueOfLegend.controller.js'
 
 const profilPlayerLeagueOfLegendRoutes = Router()
 
 profilPlayerLeagueOfLegendRoutes.post('/', createProfilPlayerLeagueOfLegend)
-profilPlayerLeagueOfLegendRoutes.get('/', findProfilPlayerLeagueOfLegend)
-profilPlayerLeagueOfLegendRoutes.get('/list', listProfilPlayer)
+profilPlayerLeagueOfLegendRoutes.get('/:id', getProfilPlayerLeagueOfLegendById)
+profilPlayerLeagueOfLegendRoutes.get('/', getProfilPlayer)
 profilPlayerLeagueOfLegendRoutes.patch('/:id', updateProfilPlayerLeagueOfLegend)
 profilPlayerLeagueOfLegendRoutes.delete('/:id', deleteProfilPlayerLeagueOfLegend)
 
