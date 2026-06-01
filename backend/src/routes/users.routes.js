@@ -1,11 +1,11 @@
 import { Router } from 'express'
-import { createUser, deleteUser, findUser, listUser, updateUser } from '../controllers/user.controller.js'
+import { createUser, deleteUser, getUserById, getUsers, updateUser } from '../controllers/user.controller.js'
 
 const usersRoutes = Router()
 
 usersRoutes.post('/', createUser)
-usersRoutes.get('/', findUser)
-usersRoutes.get('/list', listUser)
+usersRoutes.get('/:id', getUserById)
+usersRoutes.get('/', getUsers)
 usersRoutes.patch('/:id', updateUser)
 usersRoutes.delete('/:id', deleteUser)
 
