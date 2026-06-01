@@ -1,20 +1,20 @@
 import { Router } from 'express'
-import { requireAuth } from '../middlewares/requireAuth.js'
 import {
   createTournament,
   getTournaments,
   getTournamentById,
-  registerRoster,
+  updateTournament,
+  deleteTournament,
   startTournament,
 } from '../controllers/tournament.controller.js'
 
-const router = Router()
+const tournamentRoutes = Router()
 
-router.get('/', getTournaments)
-router.get('/:id', getTournamentById)
+tournamentRoutes.get('/', getTournaments)
+tournamentRoutes.get('/:id', getTournamentById)
+tournamentRoutes.post('/', createTournament)
+tournamentRoutes.patch('/:id', updateTournament)
+tournamentRoutes.delete('/:id', deleteTournament)
+tournamentRoutes.post('/:id/start', startTournament)
 
-router.post('/',  createTournament)
-router.post('/:id/register',  registerRoster)
-router.post('/:id/start',  startTournament)
-
-export default router
+export default tournamentRoutes

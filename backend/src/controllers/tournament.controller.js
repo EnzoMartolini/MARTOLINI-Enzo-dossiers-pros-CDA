@@ -2,7 +2,8 @@ import {
   createTournamentService,
   getTournamentsService,
   getTournamentByIdService,
-  registerRosterService,
+  updateTournamentService,
+  deleteTournamentService,
   startTournamentService,
 } from '../services/tournament.service.js'
 
@@ -13,13 +14,7 @@ export const createTournament = async (req, res) => {
       return res.status(400).json({ message: 'format, seriesFormat, startDate et endTime sont requis' })
     }
     const tournament = await createTournamentService({
-      format,
-      seriesFormat,
-      maxTeams,
-      startDate,
-      endTime,
-      cashprize,
-      participationPrice,
+      format, seriesFormat, maxTeams, startDate, endTime, cashprize, participationPrice,
       userId: req.user.id,
     })
     res.status(201).json(tournament)
@@ -47,16 +42,26 @@ export const getTournamentById = async (req, res) => {
   }
 }
 
-export const registerRoster = async (req, res) => {
+export const updateTournament = async (req, res) => {
   try {
-    const { rosterId } = req.body ?? {}
-    if (!rosterId) return res.status(400).json({ message: 'rosterId requis' })
-    const registration = await registerRosterService({
-      tournamentId: parseInt(req.params.id),
-      rosterId: parseInt(rosterId),
+    const tournament = await updateTournamentService({
+      id: parseInt(req.params.id),
+      data: req.body,
       userId: req.user.id,
     })
-    res.status(201).json(registration)
+    res.status(200).json(tournament)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
+  }
+}
+
+export const deleteTournament = async (req, res) => {
+  try {
+    await deleteTournamentService({
+      id: parseInt(req.params.id),
+      userId: req.user.id,
+    })
+    res.status(204).send()
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
   }
