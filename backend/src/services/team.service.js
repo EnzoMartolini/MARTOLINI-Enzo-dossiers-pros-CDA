@@ -1,56 +1,155 @@
-import { prisma } from "../../prisma/prisma.js";
+import { prisma } from '../../prisma/prisma.js'
 
-export const createTeamService = async ({ userId, name, tag, game }) => {
-    if (!userId || !name || !tag || !game) throw new Error('userId, name, tag et game requis');
+export const createTeamService = async ({ name, tag, userId }) => {
+  const existing = await prisma.team.findFirst({
+    where: { OR: [{ name }, { tag }] },
+  })
+  if (existing) {
+    const message = existing.name === name ? 'Ce nom d\'équipe est déjà pris' : 'Ce tag est déjà pris'
+    throw Object.assign(new Error(message), { status: 409 })
+  }
 
-    const existing = await prisma.team.findFirst({
-        where: {
-            OR: [{ owner_id: userId }, { name }, { tag }]
-        }
-    });
+  const alreadyOwner = await prisma.team.findUnique({ where: { owner_id: userId } })
+  if (alreadyOwner) {
+    throw Object.assign(new Error('Vous êtes déjà owner d\'une équipe'), { status: 409 })
+  }
 
-    if (existing) throw new Error("Le user a déjà une team, ou le nom/tag est déjà pris");
+  const team = await prisma.team.create({
+    data: {
+      name,
+      tag: tag.toUpperCase(),
+      game: 'LEAGUE_OF_LEGENDS',
+      owner_id: userId,
+    },
+    include: { user: { select: { id: true, username: true } } },
+  })
 
-    const team = await prisma.team.create({
-        data: { owner_id: userId, name, tag, game }
-    });
+  return team
+}
 
-    return team;
-};
+export const getTeamsService = async ({ search } = {}) => {
+  const teams = await prisma.team.findMany({
+    where: search
+      ? { OR: [{ name: { contains: search, mode: 'insensitive' } }, { tag: { contains: search, mode: 'insensitive' } }] }
+      : undefined,
+    include: {
+      user: { select: { id: true, username: true } },
+      profilplayerleagueoflegend: {
+        select: { id: true, role: true, rank: true, user: { select: { id: true, username: true } } },
+      },
+    },
+    orderBy: { created_at: 'desc' },
+  })
 
-export const findTeamService = async ({ teamId, userId }) => {
-    if (!teamId && !userId) throw new Error('teamId ou userId requis');
+  return teams.map(formatTeam)
+}
 
-    const team = teamId
-        ? await prisma.team.findUnique({ where: { id: teamId } })
-        : await prisma.team.findUnique({ where: { owner_id: userId } });
+export const getTeamByIdService = async (teamId) => {
+  const team = await prisma.team.findUnique({
+    where: { id: teamId },
+    include: {
+      user: { select: { id: true, username: true } },
+      profilplayerleagueoflegend: {
+        select: { id: true, role: true, rank: true, user: { select: { id: true, username: true } } },
+      },
+      teamjoinrequest: {
+        where: { status: 'PENDING' },
+        include: { user: { select: { id: true, username: true } } },
+      },
+    },
+  })
 
-    if (!team) throw new Error('Team introuvable');
+  if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
 
-    return team;
-};
+  return formatTeam(team)
+}
 
-export const updateTeamService = async ({ teamId, data }) => {
-    if (!teamId) throw new Error("teamId requis");
-    if (!data?.name && !data?.tag) throw new Error("Aucune donnée à modifier");
+export const updateTeamService = async ({ id, data }) => {
+  if (!id) throw new Error('teamId requis')
+  if (!data?.name && !data?.game && !data?.tag) {
+    throw new Error('Aucune donnée à modifier')
+  }
 
-    const team = await prisma.team.update({
-        where: { id: teamId },
-        data: {
-            ...(data?.name && { name: data.name }),
-            ...(data?.tag  && { tag: data.tag }),
-        }
-    });
+  const team = await prisma.team.update({
+    where: { id },
+    data: {
+      ...(data?.name && { name: data.name }),
+      ...(data?.tag && { tag: data.tag }),
+      ...(data?.game && { game: data.game }),
+    },
+  })
 
-    return team;
-};
+  return team
+}
 
-export const deleteTeamService = async ({ teamId }) => {
-    if (!teamId) throw new Error("teamId requis");
+export const deleteTeamService = async ({ id }) => {
+  if (!id) throw new Error('teamId requis')
 
-    const team = await prisma.team.delete({
-        where: { id: teamId }
-    });
+  const team = await prisma.team.delete({
+    where: { id },
+  })
 
-    return team;
-};
+  return team
+}
+
+export const kickMemberService = async ({ teamId, targetUsername, ownerId }) => {
+  const team = await prisma.team.findUnique({ where: { id: teamId } })
+  if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
+  if (team.owner_id !== ownerId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+
+  const target = await prisma.user.findUnique({
+    where: { username: targetUsername },
+    include: { profilplayerleagueoflegend: true },
+  })
+  if (!target) throw Object.assign(new Error('Joueur introuvable'), { status: 404 })
+  if (target.id === ownerId) {
+    throw Object.assign(new Error('Transférez le rôle d\'owner avant de quitter l\'équipe'), { status: 400 })
+  }
+
+  const profil = target.profilplayerleagueoflegend
+  if (!profil || profil.team_id !== teamId) {
+    throw Object.assign(new Error('Ce joueur n\'est pas membre de votre équipe'), { status: 404 })
+  }
+
+  await prisma.profilPlayerLeagueOfLegend.update({
+    where: { id: profil.id },
+    data: { team_id: null },
+  })
+}
+
+export const transferOwnerService = async ({ teamId, newOwnerUsername, currentOwnerId }) => {
+  const team = await prisma.team.findUnique({ where: { id: teamId } })
+  if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
+  if (team.owner_id !== currentOwnerId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+
+  const newOwner = await prisma.user.findUnique({
+    where: { username: newOwnerUsername },
+    include: { profilplayerleagueoflegend: true },
+  })
+  if (!newOwner) throw Object.assign(new Error('Joueur introuvable'), { status: 404 })
+
+  const isMember = newOwner.profilplayerleagueoflegend?.team_id === teamId
+  if (!isMember) {
+    throw Object.assign(new Error('Ce joueur n\'est pas membre de l\'équipe'), { status: 400 })
+  }
+
+  const updated = await prisma.team.update({
+    where: { id: teamId },
+    data: { owner_id: newOwner.id },
+    include: { user: { select: { id: true, username: true } } },
+  })
+
+  return updated
+}
+
+const formatTeam = (team) => ({
+  id: team.id,
+  name: team.name,
+  tag: team.tag,
+  game: team.game,
+  created_at: team.created_at,
+  owner: team.user,
+  memberCount: team.profilplayerleagueoflegend?.length ?? 0,
+  members: team.profilplayerleagueoflegend ?? [],
+  pendingRequests: team.teamjoinrequest ?? [],
+})

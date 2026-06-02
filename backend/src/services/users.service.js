@@ -23,11 +23,11 @@ if (existing) throw new Error("Mail ou pseudo déjà existant");
   return safeUser;
 };
 
-export const findUserService = async ({ username }) => {
-  if(!username) throw new Error ('username requis');
+export const getUserByIdService = async ({ id }) => {
+  if(!id) throw new Error ('id requis');
 
   const user = await prisma.user.findUnique({
-    where: { username } 
+    where: { id }
   })
   
   if (!user) {
@@ -39,9 +39,9 @@ export const findUserService = async ({ username }) => {
   return safeUser;
 }
 
-export const updateUserService = async ({ userId, data}) => {
+export const updateUserService = async ({ id, data}) => {
 
-  if (!userId) throw new Error("userId requis");
+  if (!id) throw new Error("userId requis");
 
   if (!data?.mail && !data?.password) {
     throw new Error("Aucune donnée à modifier");
@@ -52,7 +52,7 @@ export const updateUserService = async ({ userId, data}) => {
   : undefined;
 
   const user = await prisma.user.update({
-    where: {id: userId},
+    where: {id: id},
     data: {
       ...(data?.mail && { mail: data.mail}),
       ...(hashedPassword && { password: hashedPassword }),
@@ -65,15 +65,40 @@ export const updateUserService = async ({ userId, data}) => {
 
 };
 
-export const deleteUserService = async ({userId}) => {
+export const deleteUserService = async ({id}) => {
   
-  if (!userId) throw new Error("userId requis")
+  if (!id) throw new Error("userId requis")
 
     const user = await prisma.user.delete({
-      where: { id: userId}
+      where: { id: id}
     })
 
     const {password: _, ...safeUser} = user
 
     return safeUser
+}
+
+export const getUsersService = async ({ search, page = 1, limit = 20 }) => {
+
+  const where = {}
+  if (search?.username)  where.username = { contains: search.username, mode: 'insensitive' };
+  if (search?.mail)  where.mail = { contains: search.mail, mode: 'insensitive' };
+  if (search?.role)  where.role = search.role.toUpperCase()
+
+  const user = await prisma.user.findMany({
+    where,
+    skip: (page -1)*limit,
+    take:limit,
+    select: {
+      id: true,
+      username: true,
+      mail: true,
+      role: true,
+      created_at: true,
+    }
+  })
+
+
+  return user
+
 }

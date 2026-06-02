@@ -8,10 +8,6 @@ datasource db {
     url      = env("DATABASE_URL")
 }
 
-// ════════════════════════════════════════════════════════
-// User — compte global, neutre (pas de team ici)
-// ════════════════════════════════════════════════════════
-
 model User {
     id         Int      @id @default(autoincrement())
     username   String   @unique
@@ -32,20 +28,16 @@ enum Role {
     MODERATOR
 }
 
-// ════════════════════════════════════════════════════════
-// Profils jeu — un par jeu, chacun porte sa propre team
-// ════════════════════════════════════════════════════════
-
 model ProfilPlayerLeagueOfLegend {
     id    Int      @id @default(autoincrement())
     puuid String   @unique
     role  Position
     rank  String
 
-    user    User @relation(fields: [id_user], references: [id])
+    user    User @relation(fields: [id_user], references: [id], onDelete: Cascade)
     id_user Int  @unique
 
-    team    Team? @relation(fields: [team_id], references: [id])
+    team    Team? @relation(fields: [team_id], references: [id], onDelete: SetNull)
     team_id Int?
 
     compositionleagueoflegendroster CompositionLeagueOfLegendRoster?
@@ -59,10 +51,6 @@ enum Position {
     SUPPORT
 }
 
-// ════════════════════════════════════════════════════════
-// Team — liée à un jeu spécifique
-// ════════════════════════════════════════════════════════
-
 model Team {
     id         Int       @id @default(autoincrement())
     name       String    @unique
@@ -70,7 +58,7 @@ model Team {
     game       GameTitle
     created_at DateTime  @default(now())
 
-    user     User @relation("TeamOwner", fields: [owner_id], references: [id])
+    user     User @relation("TeamOwner", fields: [owner_id], references: [id], onDelete: Cascade)
     owner_id Int  @unique
 
     roster                     Roster[]
@@ -82,20 +70,16 @@ enum GameTitle {
     LEAGUE_OF_LEGENDS
 }
 
-// ════════════════════════════════════════════════════════
-// TeamJoinRequest — id_user + id_team (le jeu vient de la team)
-// ════════════════════════════════════════════════════════
-
 model TeamJoinRequest {
     id         Int                @id @default(autoincrement())
     sent_by    RequestSender
     status     JoinsRequestStatus @default(PENDING)
     created_at DateTime           @default(now())
 
-    user    User @relation(fields: [id_user], references: [id])
+    user    User @relation(fields: [id_user], references: [id], onDelete: Cascade)
     id_user Int
 
-    team    Team @relation(fields: [id_team], references: [id])
+    team    Team @relation(fields: [id_team], references: [id], onDelete: Cascade)
     id_team Int
 }
 
@@ -110,10 +94,6 @@ enum JoinsRequestStatus {
     REFUSED
 }
 
-// ════════════════════════════════════════════════════════
-// Tournaments
-// ════════════════════════════════════════════════════════
-
 model Tournament {
     id                  Int              @id @default(autoincrement())
     start_date          DateTime
@@ -125,7 +105,7 @@ model Tournament {
     max_teams           Int?
     status              TournamentStatus @default(UPCOMING)
 
-    user     User @relation(fields: [owner_id], references: [id])
+    user     User @relation(fields: [owner_id], references: [id], onDelete: Cascade)
     owner_id Int
 
     tournamentregistration TournamentRegistration[]
@@ -150,15 +130,11 @@ enum TournamentStatus {
     CANCELLED
 }
 
-// ════════════════════════════════════════════════════════
-// Roster & Composition
-// ════════════════════════════════════════════════════════
-
 model Roster {
     id         Int      @id @default(autoincrement())
     created_at DateTime @default(now())
 
-    team    Team @relation(fields: [id_team], references: [id])
+    team    Team @relation(fields: [id_team], references: [id], onDelete: Cascade)
     id_team Int
 
     leagueoflegendroster   LeagueOfLegendRoster?
@@ -176,7 +152,7 @@ model LeagueOfLegendRoster {
     name       String   @unique
     created_at DateTime @default(now())
 
-    roster    Roster @relation(fields: [roster_id], references: [id])
+    roster    Roster @relation(fields: [roster_id], references: [id], onDelete: Cascade)
     roster_id Int    @unique
 
     compositionleagueoflegendroster CompositionLeagueOfLegendRoster[]
@@ -188,44 +164,40 @@ model CompositionLeagueOfLegendRoster {
     is_captain Boolean  @default(false)
     created_at DateTime @default(now())
 
-    profil_player    ProfilPlayerLeagueOfLegend @relation(fields: [id_profil_player], references: [id])
+    profil_player    ProfilPlayerLeagueOfLegend @relation(fields: [id_profil_player], references: [id], onDelete: Cascade)
     id_profil_player Int                        @unique
-    roster           LeagueOfLegendRoster       @relation(fields: [id_roster], references: [id])
+    roster           LeagueOfLegendRoster       @relation(fields: [id_roster], references: [id], onDelete: Cascade)
     id_roster        Int
 
     @@id([id_profil_player, id_roster])
 }
 
 model TournamentRegistration {
-    roster    Roster @relation(fields: [id_roster], references: [id])
+    roster    Roster @relation(fields: [id_roster], references: [id], onDelete: Cascade)
     id_roster Int    @unique
 
-    tournament    Tournament @relation(fields: [id_tournament], references: [id])
+    tournament    Tournament @relation(fields: [id_tournament], references: [id], onDelete: Cascade)
     id_tournament Int
 
     @@id([id_roster, id_tournament])
 }
-
-// ════════════════════════════════════════════════════════
-// Matches & Games
-// ════════════════════════════════════════════════════════
 
 model Match {
     id         Int       @id @default(autoincrement())
     started_at DateTime?
     ended_at   DateTime?
 
-    first_roster_rel  Roster @relation("FirstRoster", fields: [first_roster], references: [id])
+    first_roster_rel  Roster @relation("FirstRoster", fields: [first_roster], references: [id], onDelete: Cascade)
     first_roster      Int
-    second_roster_rel Roster @relation("SecondRoster", fields: [second_roster], references: [id])
+    second_roster_rel Roster @relation("SecondRoster", fields: [second_roster], references: [id], onDelete: Cascade)
     second_roster     Int
 
-    tournament    Tournament @relation(fields: [id_tournament], references: [id])
+    tournament    Tournament @relation(fields: [id_tournament], references: [id], onDelete: Cascade)
     id_tournament Int
 
-    winner_match_roster Roster? @relation("WinnerRoster", fields: [winner], references: [id])
+    winner_match_roster Roster? @relation("WinnerRoster", fields: [winner], references: [id], onDelete: SetNull)
     winner              Int?
-    loser_match_roster  Roster? @relation("LoserRoster", fields: [loser], references: [id])
+    loser_match_roster  Roster? @relation("LoserRoster", fields: [loser], references: [id], onDelete: SetNull)
     loser               Int?
 
     game Game[]
@@ -236,48 +208,44 @@ model Game {
     started_at DateTime?
     ended_at   DateTime?
 
-    match    Match @relation(fields: [match_id], references: [id])
+    match    Match @relation(fields: [match_id], references: [id], onDelete: Cascade)
     match_id Int
 
-    winner__game_roster Roster? @relation("GameWinnerRoster", fields: [winner], references: [id])
+    winner__game_roster Roster? @relation("GameWinnerRoster", fields: [winner], references: [id], onDelete: SetNull)
     winner              Int?
-    loser__game_roster  Roster? @relation("GameLoserRoster", fields: [loser], references: [id])
+    loser__game_roster  Roster? @relation("GameLoserRoster", fields: [loser], references: [id], onDelete: SetNull)
     loser               Int?
 
     gameleagueoflegend GameLeagueOfLegend?
 }
 
 model GameLeagueOfLegend {
-    game    Game @relation(fields: [game_id], references: [id])
+    game    Game @relation(fields: [game_id], references: [id], onDelete: Cascade)
     game_id Int  @id
 
     pick Pick[]
     ban  Ban[]
 }
 
-// ════════════════════════════════════════════════════════
-// Champions, Picks & Bans
-// ════════════════════════════════════════════════════════
-
 model Pick {
     id          Int                  @id @default(autoincrement())
     order       Int
-    champion    Champion             @relation(fields: [champion_id], references: [id])
+    champion    Champion             @relation(fields: [champion_id], references: [id], onDelete: Restrict)
     champion_id Int
-    roster      LeagueOfLegendRoster @relation(fields: [roster_id], references: [id])
+    roster      LeagueOfLegendRoster @relation(fields: [roster_id], references: [id], onDelete: Cascade)
     roster_id   Int
-    game        GameLeagueOfLegend   @relation(fields: [game_id], references: [game_id])
+    game        GameLeagueOfLegend   @relation(fields: [game_id], references: [game_id], onDelete: Cascade)
     game_id     Int
 }
 
 model Ban {
     id          Int                  @id @default(autoincrement())
     order       Int
-    champion    Champion             @relation(fields: [champion_id], references: [id])
+    champion    Champion             @relation(fields: [champion_id], references: [id], onDelete: Restrict)
     champion_id Int
-    roster      LeagueOfLegendRoster @relation(fields: [roster_id], references: [id])
+    roster      LeagueOfLegendRoster @relation(fields: [roster_id], references: [id], onDelete: Cascade)
     roster_id   Int
-    game        GameLeagueOfLegend   @relation(fields: [game_id], references: [game_id])
+    game        GameLeagueOfLegend   @relation(fields: [game_id], references: [game_id], onDelete: Cascade)
     game_id     Int
 }
 

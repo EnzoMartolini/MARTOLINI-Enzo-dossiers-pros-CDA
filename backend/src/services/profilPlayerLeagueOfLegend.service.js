@@ -16,8 +16,8 @@ if (existing) throw new Error("Profil de joueur déjà existant");
   return profilPlayer;
 };
 
-export const findProfilPlayerLeagueOfLegendService = async ({ userId, profilPlayerId }) => {
-  if(!userId && !profilPlayerId ) throw new Error ('profilPlayerId ou userId requis');
+export const getProfilPlayerLeagueOfLegendServiceById = async ({ profilPlayerId }) => {
+  if(!profilPlayerId ) throw new Error ('profilPlayerId requis');
 
   const profilPlayer = profilPlayerId
     ? await prisma.profilPlayerLeagueOfLegend.findUnique({ where: { id: profilPlayerId } })
@@ -60,4 +60,25 @@ export const deleteProfilPlayerLeagueOfLegendService = async ({profilPlayerId}) 
     })
 
     return profilPlayer
+}
+
+export const getProfilPlayerLeagueOfLegendService = async ({ search, page = 1, limit = 20 }) => {
+
+  const where = {}
+  if (search?.role)  where.role = search.role.toUpperCase();
+  if (search?.rank)  where.rank = { contains: search.rank, mode: 'insensitive' }
+  if (search?.team_id)  where.team_id = parseInt(search.team_id)
+
+  const profilPlayer = await prisma.profilPlayerLeagueOfLegend.findMany({
+    where,
+    skip: (page -1)*limit,
+    take:limit,
+    include: {
+      user: { select: { id: true, username: true } },
+      team: { select: { id: true, name: true, tag: true } }
+    }
+  })
+
+  return profilPlayer
+
 }
