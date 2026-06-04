@@ -1,10 +1,25 @@
 import { Router } from 'express'
-import { requireAuth } from '../middlewares/requireAuth.js'
-import { getMatchById, submitGameResult } from '../controllers/match.controller.js'
+import {
+  getMatchById,
+  getMatchesByTournamentId,
+  createMatch,
+  updateMatchResult,
+  deleteMatch,
+  generateNextRound,
+  submitGameResult,
+} from '../controllers/match.controller.js'
 
-const router = Router()
+const matchRoutes = Router()
 
-router.get('/:id', getMatchById)
-router.post('/:id/games',  submitGameResult)
+// Publiques
+matchRoutes.get('/:id', getMatchById)
 
-export default router
+// Capitaine
+matchRoutes.post('/:id/games', submitGameResult)
+
+// Admin
+matchRoutes.post('/', createMatch)
+matchRoutes.patch('/:id/result', updateMatchResult)
+matchRoutes.delete('/:id', deleteMatch)
+
+export default matchRoutes

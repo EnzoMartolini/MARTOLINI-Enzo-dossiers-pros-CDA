@@ -33,9 +33,20 @@ export const createTournamentService = async ({
   })
 }
 
-export const getTournamentsService = async ({ status } = {}) => {
+export const getTournamentsService = async ({ status, format, seriesFormat, participationPrice, cashprize, maxTeams } = {}) => {
+  const where = {}
+
+  if (status) where.status = status
+  if (format) where.format = format
+  if (seriesFormat) where.seriesFormat = seriesFormat
+  if (maxTeams) where.max_teams = maxTeams
+  if (participationPrice === 'true') where.participation_price = { not: null }
+  if (participationPrice === 'false') where.participation_price = null
+  if (cashprize === 'true') where.cashprize = { not: null }
+  if (cashprize === 'false') where.cashprize = null
+
   return prisma.tournament.findMany({
-    where: status ? { status } : undefined,
+    where,
     include: {
       user: { select: { id: true, username: true } },
       _count: { select: { tournamentregistration: true } },
@@ -122,7 +133,8 @@ export const deleteTournamentService = async ({ id, userId }) => {
     throw Object.assign(new Error('Impossible de supprimer un tournoi déjà lancé'), { status: 409 })
   }
 
-  await prisma.tournament.delete({ where: { id } })
+  const deleted = await prisma.tournament.delete({ where: { id } })
+  return deleted
 }
 
 // ── Orchestrateur ─────────────────────────────────────────────────────────────
