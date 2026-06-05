@@ -6,16 +6,12 @@ import {
   updateMatchResult,
   deleteMatch,
   generateNextRound,
-  submitGameResult,
 } from '../controllers/match.controller.js'
 
 const matchRoutes = Router()
 
 // Publiques
 matchRoutes.get('/:id', getMatchById)
-
-// Capitaine
-matchRoutes.post('/:id/games', submitGameResult)
 
 // Admin
 matchRoutes.post('/', createMatch)

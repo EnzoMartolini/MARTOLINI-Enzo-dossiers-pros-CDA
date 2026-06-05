@@ -5,7 +5,6 @@ import {
   updateMatchResultService,
   deleteMatchService,
   generateNextRoundService,
-  submitGameResultService,
 } from '../services/match.service.js'
 
 export const getMatchById = async (req, res) => {
@@ -77,18 +76,3 @@ export const generateNextRound = async (req, res) => {
   }
 }
 
-export const submitGameResult = async (req, res) => {
-  try {
-    const { winnerRosterId } = req.body ?? {}
-    if (!winnerRosterId) return res.status(400).json({ message: 'winnerRosterId requis' })
-    const result = await submitGameResultService({
-      matchId: parseInt(req.params.id),
-      winnerRosterId: parseInt(winnerRosterId),
-      userId: req.user.id,
-      userRole: req.user.role,
-    })
-    res.status(200).json(result)
-  } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message })
-  }
-}
