@@ -1,7 +1,8 @@
 import { prisma } from '../../prisma/prisma.js'
 import { redis } from '../lib/redis.js'
+import { BRACKET_KEY, generateBracketService } from './bracket.service.js'
 
-const BRACKET_KEY = (id) => `bracket:${id}`
+// ── Créer un tournoi ──────────────────────────────────────────────────────────
 
 export const createTournamentService = async ({
   format, seriesFormat, maxTeams, startDate, endTime, cashprize, participationPrice, userId,
@@ -33,6 +34,8 @@ export const createTournamentService = async ({
   })
 }
 
+// ── Liste des tournois avec filtres ───────────────────────────────────────────
+
 export const getTournamentsService = async ({ status, format, seriesFormat, participationPrice, cashprize, maxTeams } = {}) => {
   const where = {}
 
@@ -40,8 +43,10 @@ export const getTournamentsService = async ({ status, format, seriesFormat, part
   if (format) where.format = format
   if (seriesFormat) where.seriesFormat = seriesFormat
   if (maxTeams) where.max_teams = maxTeams
+  // Filtre booléen : true = a un prix, false = gratuit
   if (participationPrice === 'true') where.participation_price = { not: null }
   if (participationPrice === 'false') where.participation_price = null
+  // Filtre booléen : true = a un cashprize, false = pas de cashprize
   if (cashprize === 'true') where.cashprize = { not: null }
   if (cashprize === 'false') where.cashprize = null
 
@@ -54,6 +59,8 @@ export const getTournamentsService = async ({ status, format, seriesFormat, part
     orderBy: { start_date: 'asc' },
   })
 }
+
+// ── Détail d'un tournoi + bracket Redis ───────────────────────────────────────
 
 export const getTournamentByIdService = async (tournamentId) => {
   const tournament = await prisma.tournament.findUnique({
@@ -75,24 +82,32 @@ export const getTournamentByIdService = async (tournamentId) => {
   })
   if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
 
+  // Récupère le bracket depuis Redis si disponible
   const cached = await redis.get(BRACKET_KEY(tournamentId))
   const bracket = cached ? JSON.parse(cached) : null
 
   return { ...tournament, bracket }
 }
 
-export const updateTournamentService = async ({ id, data, userId }) => {
+// ── Modifier un tournoi ───────────────────────────────────────────────────────
+// Uniquement possible si le tournoi est encore UPCOMING
+
+export const updateTournamentService = async ({ id, data, userId, userRole }) => {
   if (!id) throw new Error('tournamentId requis')
 
   const tournament = await prisma.tournament.findUnique({ where: { id } })
   if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
-  if (tournament.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
-  if (tournament.status !== 'UPCOMING') {
-    throw Object.assign(new Error('Impossible de modifier un tournoi déjà lancé'), { status: 409 })
+
+  // Admin bypass — pas de vérification d'ownership ni de statut
+  if (userRole !== 'ADMIN') {
+    if (tournament.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+    if (tournament.status !== 'UPCOMING') {
+      throw Object.assign(new Error('Impossible de modifier un tournoi déjà lancé'), { status: 409 })
+    }
   }
 
   if (!data?.startDate && !data?.endTime && !data?.maxTeams &&
-      !data?.cashprize && !data?.participationPrice && !data?.format && !data?.seriesFormat) {
+      !data?.cashprize && !data?.participationPrice && !data?.format && !data?.seriesFormat && !data?.status) {
     throw new Error('Aucune donnée à modifier')
   }
 
@@ -118,10 +133,14 @@ export const updateTournamentService = async ({ id, data, userId }) => {
       ...(data?.endTime && { end_time: new Date(data.endTime) }),
       ...(data?.cashprize !== undefined && { cashprize: data.cashprize }),
       ...(data?.participationPrice !== undefined && { participation_price: data.participationPrice }),
+      ...(data?.status && userRole === 'ADMIN' && { status: data.status }),
     },
     include: { user: { select: { id: true, username: true } } },
   })
 }
+
+// ── Supprimer un tournoi ──────────────────────────────────────────────────────
+// Uniquement possible si le tournoi est encore UPCOMING
 
 export const deleteTournamentService = async ({ id, userId }) => {
   if (!id) throw new Error('tournamentId requis')
@@ -133,11 +152,21 @@ export const deleteTournamentService = async ({ id, userId }) => {
     throw Object.assign(new Error('Impossible de supprimer un tournoi déjà lancé'), { status: 409 })
   }
 
-  const deleted = await prisma.tournament.delete({ where: { id } })
-  return deleted
+  return prisma.tournament.delete({ where: { id } })
 }
 
-// ── Orchestrateur ─────────────────────────────────────────────────────────────
+// ── Clôturer un tournoi ───────────────────────────────────────────────────────
+// Appelé par advanceWinnerInBracket quand la finale est terminée
+
+export const closeTournamentService = async ({ tournamentId }) => {
+  return prisma.tournament.update({
+    where: { id: tournamentId },
+    data: { status: 'FINISHED' },
+  })
+}
+
+// ── Orchestrateur de démarrage ────────────────────────────────────────────────
+// Valide, génère le bracket, met en cache Redis
 
 export const startTournamentService = async ({ tournamentId, userId }) => {
   const tournament = await validateAndStartService({ tournamentId, userId })
@@ -147,6 +176,8 @@ export const startTournamentService = async ({ tournamentId, userId }) => {
 }
 
 // ── Validation + changement de statut ─────────────────────────────────────────
+// Vérifie les conditions et passe le tournoi en ONGOING
+// Si moins de 4 équipes → CANCELLED
 
 export const validateAndStartService = async ({ tournamentId, userId }) => {
   const tournament = await prisma.tournament.findUnique({
@@ -174,39 +205,4 @@ export const validateAndStartService = async ({ tournamentId, userId }) => {
   await prisma.tournament.update({ where: { id: tournamentId }, data: { status: 'ONGOING' } })
 
   return tournament
-}
-
-// ── Génération du bracket ─────────────────────────────────────────────────────
-
-export const generateBracketService = async ({ tournament }) => {
-  const rosterIds = tournament.tournamentregistration.map((r) => r.id_roster)
-  const shuffled = [...rosterIds].sort(() => Math.random() - 0.5)
-
-  const round1Matches = []
-  for (let i = 0; i + 1 < shuffled.length; i += 2) {
-    const match = await prisma.match.create({
-      data: {
-        first_roster: shuffled[i],
-        second_roster: shuffled[i + 1],
-        id_tournament: tournament.id,
-      },
-    })
-    round1Matches.push({
-      matchId: match.id,
-      roster1: shuffled[i],
-      roster2: shuffled[i + 1],
-      winner: null,
-    })
-  }
-
-  return {
-    tournamentId: tournament.id,
-    format: tournament.format,
-    seriesFormat: tournament.seriesFormat,
-    teams: tournament.tournamentregistration.map((r) => ({
-      rosterId: r.id_roster,
-      team: r.roster.team,
-    })),
-    rounds: [{ round: 1, matches: round1Matches }],
-  }
 }

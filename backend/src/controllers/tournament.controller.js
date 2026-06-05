@@ -51,11 +51,12 @@ export const getTournamentById = async (req, res) => {
 
 export const updateTournament = async (req, res) => {
   try {
-    const tournament = await updateTournamentService({
-      id: parseInt(req.params.id),
-      data: req.body,
-      userId: req.user?.id ?? 45,
-    })
+  const tournament = await updateTournamentService({
+    id: parseInt(req.params.id),
+    data: req.body,
+    userId: req.user.id,
+    userRole: req.user.role,
+  })
     res.status(200).json(tournament)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
