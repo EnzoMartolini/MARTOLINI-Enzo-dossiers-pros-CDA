@@ -7,7 +7,7 @@ import { prisma } from '../../prisma/prisma.js'
 export const createRosterService = async ({ teamId, name, userId }) => {
   const team = await prisma.team.findUnique({ where: { id: teamId } })
   if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
-  if (team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  // if (team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
   const nameTaken = await prisma.leagueOfLegendRoster.findUnique({ where: { name } })
   if (nameTaken) throw Object.assign(new Error('Ce nom de roster est déjà pris'), { status: 409 })
@@ -31,7 +31,7 @@ export const createRosterService = async ({ teamId, name, userId }) => {
 
 // ── Liste des rosters d'une équipe ────────────────────────────────────────────
 
-export const getRostersService = async (teamId) => {
+export const getRostersByTeamIdService = async (teamId) => {
   const team = await prisma.team.findUnique({ where: { id: teamId } })
   if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
 
@@ -53,6 +53,32 @@ export const getRostersService = async (teamId) => {
   })
 }
 
+export const updateRosterService = async ({rosterId, data}) => {
+
+  if (!rosterId) throw new Error("rosterId requis");
+  if (!data?.name) {
+    throw new Error("Aucune donnée à modifier");
+  }
+
+  const team = await prisma.leagueOfLegendRoster.update({
+    where: {rosterId: rosterId},
+    data: {
+      ...(data?.name && { name: data.name})
+    },
+  });
+
+  return team;
+}
+
+export const deleteRosterService = async ({rosterId}) => {
+  if (!rosterId) throw new Error("rosterId requis")
+
+    const roster = await prisma.leagueOfLegendRoster.delete({
+      where: { id: rosterId}
+    })
+
+    return roster
+}
 // ── Ajouter un joueur au roster ───────────────────────────────────────────────
 // RG-023 : owner only
 // RG-024 : 1 seul roster par jeu à la fois (on vérifie que le joueur n'est pas dans un autre roster actif)

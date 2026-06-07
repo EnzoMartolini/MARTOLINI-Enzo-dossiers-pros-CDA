@@ -2,10 +2,8 @@ import {
   createTeamService,
   getTeamsService,
   getTeamByIdService,
-  joinRequestService,
-  invitePlayerService,
-  handleRequestService,
-  cancelRequestService,
+  updateTeamService,
+  deleteTeamService,
   kickMemberService,
   transferOwnerService,
 } from '../services/team.service.js'
@@ -40,58 +38,22 @@ export const getTeamById = async (req, res) => {
   }
 }
 
-export const joinRequest = async (req, res) => {
+export const updateTeam = async (req, res) => {
   try {
-    const request = await joinRequestService({
-      teamId: parseInt(req.params.id),
-      userId: req.user.id,
+    const team = await updateTeamService({
+      id: parseInt(req.params.id),
+      data: req.body,
     })
-    res.status(201).json(request)
+    res.status(200).json(team)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
   }
 }
 
-export const invitePlayer = async (req, res) => {
+export const deleteTeam = async (req, res) => {
   try {
-    const { username } = req.body
-    if (!username) return res.status(400).json({ message: 'username requis' })
-    const request = await invitePlayerService({
-      teamId: parseInt(req.params.id),
-      targetUsername: username,
-      ownerId: req.user.id,
-    })
-    res.status(201).json(request)
-  } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message })
-  }
-}
-
-export const handleRequest = async (req, res) => {
-  try {
-    const { status } = req.body ?? {}
-    if (!['ACCEPTED', 'REFUSED'].includes(status)) {
-      return res.status(400).json({ message: 'status doit être ACCEPTED ou REFUSED' })
-    }
-    const request = await handleRequestService({
-      requestId: parseInt(req.params.requestId),
-      teamId: parseInt(req.params.id),
-      ownerId: req.user.id,
-      status,
-    })
-    res.status(200).json(request)
-  } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message })
-  }
-}
-
-export const cancelRequest = async (req, res) => {
-  try {
-    await cancelRequestService({
-      requestId: parseInt(req.params.requestId),
-      userId: req.user.id,
-    })
-    res.status(204).send()
+    const team = await deleteTeamService({ id: parseInt(req.params.id) })
+    res.status(200).json(team)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
   }

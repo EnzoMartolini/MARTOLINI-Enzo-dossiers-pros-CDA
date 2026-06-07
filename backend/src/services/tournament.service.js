@@ -3,35 +3,22 @@ import { redis } from '../lib/redis.js'
 
 const BRACKET_KEY = (id) => `bracket:${id}`
 
-// ── Créer un tournoi ──────────────────────────────────────────────────────────
-// RG-028 : start_date dans le futur
-// RG-029 : end_time > start_date
-
 export const createTournamentService = async ({
-  format,
-  seriesFormat,
-  maxTeams,
-  startDate,
-  endTime,
-  cashprize,
-  participationPrice,
-  userId,
+  format, seriesFormat, maxTeams, startDate, endTime, cashprize, participationPrice, userId,
 }) => {
   const now = new Date()
-
   if (new Date(startDate) <= now) {
     throw Object.assign(new Error('La date de début doit être dans le futur'), { status: 400 })
   }
   if (new Date(endTime) <= new Date(startDate)) {
     throw Object.assign(new Error('La date de fin doit être après la date de début'), { status: 400 })
   }
-
   const validMaxTeams = [4, 8, 16, 32]
   if (maxTeams !== undefined && !validMaxTeams.includes(maxTeams)) {
     throw Object.assign(new Error('max_teams doit être 4, 8, 16 ou 32'), { status: 400 })
   }
 
-  const tournament = await prisma.tournament.create({
+  return prisma.tournament.create({
     data: {
       format,
       seriesFormat,
@@ -42,15 +29,9 @@ export const createTournamentService = async ({
       participation_price: participationPrice ?? null,
       owner_id: userId,
     },
-    include: {
-      user: { select: { id: true, username: true } },
-    },
+    include: { user: { select: { id: true, username: true } } },
   })
-
-  return tournament
 }
-
-// ── Liste des tournois ────────────────────────────────────────────────────────
 
 export const getTournamentsService = async ({ status } = {}) => {
   return prisma.tournament.findMany({
@@ -62,10 +43,6 @@ export const getTournamentsService = async ({ status } = {}) => {
     orderBy: { start_date: 'asc' },
   })
 }
-
-// ── Détail d'un tournoi + bracket Redis ───────────────────────────────────────
-// RG-042 : servi depuis cache
-// RG-044 : accessible sans connexion
 
 export const getTournamentByIdService = async (tournamentId) => {
   const tournament = await prisma.tournament.findUnique({
@@ -85,7 +62,6 @@ export const getTournamentByIdService = async (tournamentId) => {
       _count: { select: { tournamentregistration: true } },
     },
   })
-
   if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
 
   const cached = await redis.get(BRACKET_KEY(tournamentId))
@@ -94,58 +70,73 @@ export const getTournamentByIdService = async (tournamentId) => {
   return { ...tournament, bracket }
 }
 
-// ── Inscrire un roster ────────────────────────────────────────────────────────
-// RG-031 : owner only
-// RG-032 : exactement 5 joueurs dans le roster
-// RG-033 : 1 inscription par tournoi
-// RG-034 : fermé si max_teams atteint ou pas UPCOMING
+export const updateTournamentService = async ({ id, data, userId }) => {
+  if (!id) throw new Error('tournamentId requis')
 
-export const registerRosterService = async ({ tournamentId, rosterId, userId }) => {
-  const tournament = await prisma.tournament.findUnique({
-    where: { id: tournamentId },
-    include: { _count: { select: { tournamentregistration: true } } },
-  })
+  const tournament = await prisma.tournament.findUnique({ where: { id } })
   if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
-
+  if (tournament.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
   if (tournament.status !== 'UPCOMING') {
-    throw Object.assign(new Error('Les inscriptions sont fermées'), { status: 409 })
-  }
-  if (tournament.max_teams && tournament._count.tournamentregistration >= tournament.max_teams) {
-    throw Object.assign(new Error('Le tournoi est complet'), { status: 409 })
+    throw Object.assign(new Error('Impossible de modifier un tournoi déjà lancé'), { status: 409 })
   }
 
-  const roster = await prisma.roster.findUnique({
-    where: { id: rosterId },
-    include: {
-      team: true,
-      leagueoflegendroster: {
-        include: { compositionleagueoflegendroster: true },
-      },
+  if (!data?.startDate && !data?.endTime && !data?.maxTeams &&
+      !data?.cashprize && !data?.participationPrice && !data?.format && !data?.seriesFormat) {
+    throw new Error('Aucune donnée à modifier')
+  }
+
+  const now = new Date()
+  if (data?.startDate && new Date(data.startDate) <= now) {
+    throw Object.assign(new Error('La date de début doit être dans le futur'), { status: 400 })
+  }
+  if (data?.endTime && new Date(data.endTime) <= new Date(data.startDate ?? tournament.start_date)) {
+    throw Object.assign(new Error('La date de fin doit être après la date de début'), { status: 400 })
+  }
+  const validMaxTeams = [4, 8, 16, 32]
+  if (data?.maxTeams !== undefined && !validMaxTeams.includes(data.maxTeams)) {
+    throw Object.assign(new Error('max_teams doit être 4, 8, 16 ou 32'), { status: 400 })
+  }
+
+  return prisma.tournament.update({
+    where: { id },
+    data: {
+      ...(data?.format && { format: data.format }),
+      ...(data?.seriesFormat && { seriesFormat: data.seriesFormat }),
+      ...(data?.maxTeams && { max_teams: data.maxTeams }),
+      ...(data?.startDate && { start_date: new Date(data.startDate) }),
+      ...(data?.endTime && { end_time: new Date(data.endTime) }),
+      ...(data?.cashprize !== undefined && { cashprize: data.cashprize }),
+      ...(data?.participationPrice !== undefined && { participation_price: data.participationPrice }),
     },
-  })
-  if (!roster) throw Object.assign(new Error('Roster introuvable'), { status: 404 })
-  if (roster.team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
-
-  const playerCount = roster.leagueoflegendroster?.compositionleagueoflegendroster?.length ?? 0
-  if (playerCount !== 5) {
-    throw Object.assign(new Error('Le roster doit avoir exactement 5 joueurs'), { status: 400 })
-  }
-
-  const existing = await prisma.tournamentRegistration.findFirst({
-    where: { id_roster: rosterId, id_tournament: tournamentId },
-  })
-  if (existing) throw Object.assign(new Error('Ce roster est déjà inscrit à ce tournoi'), { status: 409 })
-
-  return prisma.tournamentRegistration.create({
-    data: { id_roster: rosterId, id_tournament: tournamentId },
+    include: { user: { select: { id: true, username: true } } },
   })
 }
 
-// ── Lancer le tournoi + générer le bracket ────────────────────────────────────
-// RG-035 : >= 4 équipes → ONGOING, sinon CANCELLED
-// RG-037 : bracket mis en cache Redis
+export const deleteTournamentService = async ({ id, userId }) => {
+  if (!id) throw new Error('tournamentId requis')
+
+  const tournament = await prisma.tournament.findUnique({ where: { id } })
+  if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
+  if (tournament.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (tournament.status !== 'UPCOMING') {
+    throw Object.assign(new Error('Impossible de supprimer un tournoi déjà lancé'), { status: 409 })
+  }
+
+  await prisma.tournament.delete({ where: { id } })
+}
+
+// ── Orchestrateur ─────────────────────────────────────────────────────────────
 
 export const startTournamentService = async ({ tournamentId, userId }) => {
+  const tournament = await validateAndStartService({ tournamentId, userId })
+  const bracket = await generateBracketService({ tournament })
+  await redis.set(BRACKET_KEY(tournamentId), JSON.stringify(bracket))
+  return bracket
+}
+
+// ── Validation + changement de statut ─────────────────────────────────────────
+
+export const validateAndStartService = async ({ tournamentId, userId }) => {
   const tournament = await prisma.tournament.findUnique({
     where: { id: tournamentId },
     include: {
@@ -163,14 +154,20 @@ export const startTournamentService = async ({ tournamentId, userId }) => {
     throw Object.assign(new Error('Ce tournoi ne peut plus être lancé'), { status: 409 })
   }
 
-  const registrations = tournament.tournamentregistration
-
-  if (registrations.length < 4) {
+  if (tournament.tournamentregistration.length < 4) {
     await prisma.tournament.update({ where: { id: tournamentId }, data: { status: 'CANCELLED' } })
     throw Object.assign(new Error('Tournoi annulé : moins de 4 équipes inscrites'), { status: 409 })
   }
 
-  const rosterIds = registrations.map((r) => r.id_roster)
+  await prisma.tournament.update({ where: { id: tournamentId }, data: { status: 'ONGOING' } })
+
+  return tournament
+}
+
+// ── Génération du bracket ─────────────────────────────────────────────────────
+
+export const generateBracketService = async ({ tournament }) => {
+  const rosterIds = tournament.tournamentregistration.map((r) => r.id_roster)
   const shuffled = [...rosterIds].sort(() => Math.random() - 0.5)
 
   const round1Matches = []
@@ -179,23 +176,25 @@ export const startTournamentService = async ({ tournamentId, userId }) => {
       data: {
         first_roster: shuffled[i],
         second_roster: shuffled[i + 1],
-        id_tournament: tournamentId,
+        id_tournament: tournament.id,
       },
     })
-    round1Matches.push({ matchId: match.id, roster1: shuffled[i], roster2: shuffled[i + 1], winner: null })
+    round1Matches.push({
+      matchId: match.id,
+      roster1: shuffled[i],
+      roster2: shuffled[i + 1],
+      winner: null,
+    })
   }
 
-  await prisma.tournament.update({ where: { id: tournamentId }, data: { status: 'ONGOING' } })
-
-  const bracket = {
-    tournamentId,
+  return {
+    tournamentId: tournament.id,
     format: tournament.format,
     seriesFormat: tournament.seriesFormat,
-    teams: registrations.map((r) => ({ rosterId: r.id_roster, team: r.roster.team })),
+    teams: tournament.tournamentregistration.map((r) => ({
+      rosterId: r.id_roster,
+      team: r.roster.team,
+    })),
     rounds: [{ round: 1, matches: round1Matches }],
   }
-
-  await redis.set(BRACKET_KEY(tournamentId), JSON.stringify(bracket))
-
-  return bracket
 }

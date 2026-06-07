@@ -5,6 +5,6 @@ import { getMatchById, submitGameResult } from '../controllers/match.controller.
 const router = Router()
 
 router.get('/:id', getMatchById)
-router.post('/:id/games', requireAuth, submitGameResult)
+router.post('/:id/games',  submitGameResult)
 
 export default router

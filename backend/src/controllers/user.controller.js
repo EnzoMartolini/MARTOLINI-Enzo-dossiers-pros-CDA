@@ -1,4 +1,4 @@
-import { createUserService, findUserService, updateUserService, deleteUserService } from '../services/users.service.js';
+import { createUserService, getUsersService, updateUserService, deleteUserService, getUserByIdService } from '../services/users.service.js';
 
 export const createUser = async (req, res) => {
   try {
@@ -9,9 +9,19 @@ export const createUser = async (req, res) => {
   }
 };
 
-export const findUser = async (req, res) => {
+export const getUserById = async (req, res) => {
   try {
-    const user = await findUserService(req.query);
+    const user = await getUserByIdService({ id: parseInt(req.params.id) });
+    res.status(200).json(user);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+};
+
+export const getUsers = async (req, res) => {
+  try {
+    const { page, limit, ...search } = req.query;
+    const user = await getUsersService({ search, page, limit });
     res.status(200).json(user);
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -21,7 +31,7 @@ export const findUser = async (req, res) => {
 export const updateUser = async (req, res) => {
   try {
     const user = await updateUserService({
-      userId: parseInt(req.params.id),
+      id: parseInt(req.params.id),
       data: req.body
     });
 
@@ -33,7 +43,7 @@ export const updateUser = async (req, res) => {
 
 export const deleteUser = async (req, res) => {
   try {
-    const user = await deleteUserService ({userId : parseInt(req.params.id)});
+    const user = await deleteUserService ({id : parseInt(req.params.id)});
     res.status(200).json(user);
   } catch (error) {
     res.status(400).json({ error: error.message });

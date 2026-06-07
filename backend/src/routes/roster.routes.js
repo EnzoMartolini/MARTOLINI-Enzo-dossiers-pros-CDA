@@ -2,16 +2,20 @@ import { Router } from 'express'
 import { requireAuth } from '../middlewares/requireAuth.js'
 import {
   createRoster,
-  getRosters,
+  getRostersByTeamId,
   addPlayerToRoster,
   removePlayerFromRoster,
+  updateRoster,
+  deleteRoster,
 } from '../controllers/roster.controller.js'
 
 const router = Router({ mergeParams: true })
 
-router.get('/', getRosters)
-router.post('/', requireAuth, createRoster)
-router.post('/:rosterId/members', requireAuth, addPlayerToRoster)
-router.delete('/:rosterId/members/:profilId', requireAuth, removePlayerFromRoster)
+router.get('/', getRostersByTeamId)
+router.post('/',  createRoster)
+router.patch('/:rosterId',  updateRoster)
+router.delete('/:rosterId',  deleteRoster)
+router.post('/:rosterId/addMember',  addPlayerToRoster)
+router.delete('/:rosterId/members/:profilId',  removePlayerFromRoster)
 
 export default router
