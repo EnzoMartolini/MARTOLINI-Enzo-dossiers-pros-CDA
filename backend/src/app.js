@@ -1,15 +1,17 @@
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
+import swaggerUi from 'swagger-ui-express'
 import authRoutes from './routes/auth.routes.js'
 import usersRoutes from './routes/users.routes.js'
 import profilPlayerLeagueOfLegendRoutes from './routes/profilPlayerLeagueOfLegend.routes.js'
 import teamRoutes from './routes/team.routes.js'
 import tournamentRoutes from './routes/tournament.routes.js'
+import registrationRoutes from './routes/registration.routes.js'
 import rosterRoutes from './routes/roster.routes.js'
 import matchRoutes from './routes/match.routes.js'
 import requestRoutes from './routes/request.routes.js'
-import registrationRoutes from './routes/registration.routes.js'
+import { swaggerSpec } from './config/swagger.js'
 
 const app = express()
 
@@ -23,6 +25,9 @@ app.use(cookieParser())
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' })
 })
+
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec))
+app.get('/api-docs.json', (req, res) => res.json(swaggerSpec))
 
 app.use('/api/auth', authRoutes)
 app.use('/api/users', usersRoutes)
