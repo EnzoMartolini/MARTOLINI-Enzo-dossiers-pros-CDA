@@ -5,35 +5,11 @@ import {
   handleRequest,
   cancelRequest,
 } from '../controllers/request.controller.js'
+import { requireAuth } from '../middlewares/requireAuth.js'
 
 const requestRoutes = Router()
 
-/**
- * @swagger
- * /api/request/{id}/requests:
- *   post:
- *     summary: Envoyer une demande pour rejoindre une équipe
- *     tags: [Requests]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: integer
- *         description: ID de l'équipe
- *     responses:
- *       201:
- *         description: Demande envoyée
- *       401:
- *         description: Non authentifié
- *       403:
- *         description: Vous n'avez pas de profil joueur (RG-020)
- *       409:
- *         description: Demande déjà en attente ou déjà membre
- */
-requestRoutes.post('/:id/requests', joinRequest)
+requestRoutes.post('/:id/requests', requireAuth, joinRequest)
 
 /**
  * @swagger
@@ -68,7 +44,7 @@ requestRoutes.post('/:id/requests', joinRequest)
  *       403:
  *         description: Réservé au capitaine
  */
-requestRoutes.post('/:id/invites', invitePlayer)
+requestRoutes.post('/:id/invites', requireAuth, invitePlayer)
 
 /**
  * @swagger
@@ -107,7 +83,7 @@ requestRoutes.post('/:id/invites', invitePlayer)
  *       401:
  *         description: Non authentifié
  */
-requestRoutes.patch('/:id/requests/:requestId', handleRequest)
+requestRoutes.patch('/:id/requests/:requestId', requireAuth, handleRequest)
 
 /**
  * @swagger
@@ -129,6 +105,6 @@ requestRoutes.patch('/:id/requests/:requestId', handleRequest)
  *       401:
  *         description: Non authentifié
  */
-requestRoutes.delete('/requests/:requestId', cancelRequest)
+requestRoutes.delete('/requests/:requestId', requireAuth, cancelRequest)
 
 export default requestRoutes

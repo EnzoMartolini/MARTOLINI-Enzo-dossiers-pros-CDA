@@ -20,6 +20,8 @@ model User {
     profilplayerleagueoflegend ProfilPlayerLeagueOfLegend?
     teamjoinrequest            TeamJoinRequest[]
     tournament                 Tournament[]
+    sent_messages              Message[]                   @relation("SentMessages")
+    received_messages          Message[]                   @relation("ReceivedMessages")
 }
 
 enum Role {
@@ -247,6 +249,18 @@ model Ban {
     roster_id   Int
     game        GameLeagueOfLegend   @relation(fields: [game_id], references: [game_id], onDelete: Cascade)
     game_id     Int
+}
+
+model Message {
+    id         Int      @id @default(autoincrement())
+    content    String
+    created_at DateTime @default(now())
+    read       Boolean  @default(false)
+
+    sender      User @relation("SentMessages",     fields: [sender_id],   references: [id], onDelete: Cascade)
+    sender_id   Int
+    receiver    User @relation("ReceivedMessages", fields: [receiver_id], references: [id], onDelete: Cascade)
+    receiver_id Int
 }
 
 model Champion {

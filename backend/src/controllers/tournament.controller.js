@@ -1,6 +1,7 @@
 import {
   createTournamentService,
   getTournamentsService,
+  getMyTournamentsService,
   getTournamentByIdService,
   updateTournamentService,
   deleteTournamentService,
@@ -18,6 +19,15 @@ export const createTournament = async (req, res) => {
       userId: req.user.id,
     })
     res.status(201).json(tournament)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
+  }
+}
+
+export const getMyTournaments = async (req, res) => {
+  try {
+    const tournaments = await getMyTournamentsService({ userId: req.user.id })
+    res.status(200).json(tournaments)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
   }

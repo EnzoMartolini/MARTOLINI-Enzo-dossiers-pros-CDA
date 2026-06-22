@@ -1,4 +1,4 @@
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -7,52 +7,25 @@ import { X, Crown, UserPlus, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { containsProfanity } from "@/lib/profanityFilter"
-
-// Noms et tags déjà pris (mock — viendra de l'API)
-const TAKEN_NAMES = ["team phoenix", "neon wolves", "iron vanguard", "storm riders", "arcane order", "void seekers"]
-const TAKEN_TAGS  = ["PHX", "NWF", "IVG", "STR", "ARC", "VSK"]
-
-// Joueurs disponibles sur la plateforme (mock — viendra de l'API via recherche)
-const MOCK_USERS = [
-  { id: 1,  username: "PhoenixRise",  riotName: "PhoenixRise#EUW1"  },
-  { id: 2,  username: "WingSpan",     riotName: "WingSpan#1234"     },
-  { id: 3,  username: "AshGuard",     riotName: "AshGuard#EUW"      },
-  { id: 4,  username: "NeonHowl",     riotName: "NeonHowl#2345"     },
-  { id: 5,  username: "FrostFang",    riotName: "FrostFang#EUW1"    },
-  { id: 6,  username: "VoidMid",      riotName: "VoidMid#EU"        },
-  { id: 7,  username: "SwiftADC",     riotName: "SwiftADC#EUW"      },
-  { id: 8,  username: "IronCap",      riotName: "IronCap#EUW1"      },
-  { id: 9,  username: "RiftWalker",   riotName: "RiftWalker#EUW"    },
-  { id: 10, username: "ThunderR",     riotName: "ThunderR#EUW"      },
-  { id: 11, username: "CloudTop",     riotName: "CloudTop#2456"     },
-  { id: 12, username: "LightJG",      riotName: "LightJG#EUW1"      },
-  { id: 13, username: "BoltMid",      riotName: "BoltMid#EUW"       },
-  { id: 14, username: "ShadowX",      riotName: "ShadowX#EUW1"      },
-  { id: 15, username: "ArcaneKing",   riotName: "ArcaneKing#1337"   },
-  { id: 16, username: "DriftQueen",   riotName: "DriftQueen#EUW"    },
-  { id: 17, username: "BlazeMid",     riotName: "BlazeMid#EUW1"     },
-  { id: 18, username: "VoidHunter",   riotName: "VoidHunter#2789"   },
-  { id: 19, username: "NexusBreak",   riotName: "NexusBreak#EUW"    },
-  { id: 20, username: "GoldRush",     riotName: "GoldRush#1234"     },
-]
+import { useAuth } from "@/contexts/AuthContext"
+import { teamsService } from "@/services/teams.service"
+import { playersService } from "@/services/players.service"
+import { API_URL } from "@/services/api.js"
 
 const MAX_INVITES = 4
-let _nextTeamId = 10000 // capitaine + 4 = 5 membres max
 
 const schema = z.object({
   name: z
     .string()
     .min(3, "Minimum 3 caractères")
     .max(50, "Maximum 50 caractères")
-    .refine((v) => !containsProfanity(v), "Ce nom contient un terme inapproprié")
-    .refine((v) => !TAKEN_NAMES.includes(v.toLowerCase().trim()), "Ce nom d'équipe est déjà pris (RG-010)"),
+    .refine((v) => !containsProfanity(v), "Ce nom contient un terme inapproprié"),
   tag: z
     .string()
     .min(2, "Minimum 2 caractères")
     .max(5, "Maximum 5 caractères")
     .regex(/^[A-Z]{2,5}$/, "Majuscules uniquement, pas de chiffres ni symboles")
-    .refine((v) => !containsProfanity(v), "Ce tag contient un terme inapproprié")
-    .refine((v) => !TAKEN_TAGS.includes(v.toUpperCase()), "Ce tag est déjà pris (RG-009)"),
+    .refine((v) => !containsProfanity(v), "Ce tag contient un terme inapproprié"),
 })
 
 function FieldError({ message }) {
@@ -61,6 +34,7 @@ function FieldError({ message }) {
 }
 
 export default function CreateTeamDialog({ open, onOpenChange, onCreated }) {
+  const { authFetch } = useAuth()
   const {
     register,
     handleSubmit,
@@ -69,9 +43,11 @@ export default function CreateTeamDialog({ open, onOpenChange, onCreated }) {
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(schema) })
 
-  const [inviteSearch, setInviteSearch]   = useState("")
+  const [inviteSearch, setInviteSearch]     = useState("")
   const [invitedPlayers, setInvitedPlayers] = useState([])
-  const [dropdownOpen, setDropdownOpen]   = useState(false)
+  const [suggestions, setSuggestions]       = useState([])
+  const [dropdownOpen, setDropdownOpen]     = useState(false)
+  const [formError, setFormError]           = useState(null)
   const closeTimer = useRef(null)
 
   const nameValue = watch("name", "")
@@ -80,20 +56,25 @@ export default function CreateTeamDialog({ open, onOpenChange, onCreated }) {
   const displayName = nameValue || "Nom de l'équipe"
   const displayTag  = tagValue  || "TAG"
 
-  // Filtrer les suggestions : min 2 chars, non déjà invités
   const invitedIds = new Set(invitedPlayers.map((p) => p.id))
-  const suggestions = inviteSearch.trim().length >= 2
-    ? MOCK_USERS.filter((u) => {
-        if (invitedIds.has(u.id)) return false
-        const q = inviteSearch.toLowerCase()
-        return u.username.toLowerCase().includes(q) || u.riotName.toLowerCase().includes(q)
-      }).slice(0, 6)
-    : []
 
-  function addPlayer(user) {
+  useEffect(() => {
+    if (inviteSearch.trim().length < 2) { setSuggestions([]); return }
+    const t = setTimeout(() => {
+      playersService.getAll({ username: inviteSearch.trim(), limit: 6 })
+        .then((data) => setSuggestions(data))
+        .catch(() => setSuggestions([]))
+    }, 300)
+    return () => clearTimeout(t)
+  }, [inviteSearch])
+
+  const visibleSuggestions = suggestions.filter((p) => !invitedIds.has(p.id)).slice(0, 6)
+
+  function addPlayer(player) {
     if (invitedPlayers.length >= MAX_INVITES) return
-    setInvitedPlayers((prev) => [...prev, user])
+    setInvitedPlayers((prev) => [...prev, { id: player.id, username: player.user.username }])
     setInviteSearch("")
+    setSuggestions([])
     setDropdownOpen(false)
   }
 
@@ -107,27 +88,30 @@ export default function CreateTeamDialog({ open, onOpenChange, onCreated }) {
   }
 
   function handleSearchBlur() {
-    // Petit délai pour laisser le temps au clic sur suggestion de se déclencher
     closeTimer.current = setTimeout(() => setDropdownOpen(false), 150)
   }
 
-  function onSubmit(data) {
-    const team = {
-      id:                  ++_nextTeamId,
-      name:                data.name,
-      tag:                 data.tag.toUpperCase(),
-      captain:             "moi",
-      memberCount:         1 + invitedPlayers.length,
-      members:             invitedPlayers.map((p) => ({ username: p.username, role: null, isCaptain: false })),
-      lookingFor:          ["Top", "Jungle", "Mid", "ADC", "Support"],
-      isLookingForPlayers: true,
+  async function onSubmit(data) {
+    setFormError(null)
+    try {
+      const team = await teamsService.create(authFetch, { name: data.name, tag: data.tag })
+      await Promise.allSettled(
+        invitedPlayers.map((player) =>
+          authFetch(`${API_URL}/api/request/${team.id}/invites`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ targetUsername: player.username }),
+          })
+        )
+      )
+      onCreated?.(team)
+      reset()
+      setInvitedPlayers([])
+      setInviteSearch("")
+      onOpenChange(false)
+    } catch (err) {
+      setFormError(err.message)
     }
-    // TODO: POST /api/teams + POST /api/teams/:id/invites
-    onCreated?.(team)
-    reset()
-    setInvitedPlayers([])
-    setInviteSearch("")
-    onOpenChange(false)
   }
 
   return (
@@ -223,30 +207,30 @@ export default function CreateTeamDialog({ open, onOpenChange, onCreated }) {
                         onChange={(e) => { setInviteSearch(e.target.value); setDropdownOpen(true) }}
                         onFocus={handleSearchFocus}
                         onBlur={handleSearchBlur}
-                        placeholder="Pseudo ou Riot Name (ex. Player#EUW)"
+                        placeholder="Pseudo du joueur (min. 2 caractères)"
                         className="w-full pl-8 pr-3 py-2 text-sm bg-surface-2 border border-border rounded-lg text-white placeholder:text-text-dim focus:border-gold focus:outline-none transition-colors"
                       />
                     </div>
 
                     {/* Dropdown suggestions */}
-                    {dropdownOpen && suggestions.length > 0 && (
+                    {dropdownOpen && visibleSuggestions.length > 0 && (
                       <div className="absolute top-full mt-1 left-0 right-0 z-10 bg-surface border border-border rounded-lg shadow-xl overflow-hidden">
-                        {suggestions.map((user) => (
+                        {visibleSuggestions.map((player) => (
                           <button
-                            key={user.id}
+                            key={player.id}
                             type="button"
-                            onMouseDown={() => addPlayer(user)}
+                            onMouseDown={() => addPlayer(player)}
                             className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-surface-2 transition-colors text-left"
                           >
-                            <span className="text-sm text-white font-medium">{user.username}</span>
-                            <span className="text-xs text-text-dim">{user.riotName}</span>
+                            <span className="text-sm text-white font-medium">{player.user.username}</span>
+                            <span className="text-xs text-text-dim">{player.rank || "Non classé"}</span>
                           </button>
                         ))}
                       </div>
                     )}
 
                     {/* Aucun résultat */}
-                    {dropdownOpen && inviteSearch.trim().length >= 2 && suggestions.length === 0 && (
+                    {dropdownOpen && inviteSearch.trim().length >= 2 && visibleSuggestions.length === 0 && (
                       <div className="absolute top-full mt-1 left-0 right-0 z-10 bg-surface border border-border rounded-lg shadow-xl px-3 py-3">
                         <p className="text-sm text-text-dim text-center">Aucun joueur trouvé pour "{inviteSearch}"</p>
                       </div>
@@ -269,7 +253,6 @@ export default function CreateTeamDialog({ open, onOpenChange, onCreated }) {
                             </span>
                           </div>
                           <span className="text-sm text-white font-medium truncate">{player.username}</span>
-                          <span className="text-xs text-text-dim shrink-0">{player.riotName}</span>
                         </div>
                         <button
                           type="button"
@@ -294,6 +277,11 @@ export default function CreateTeamDialog({ open, onOpenChange, onCreated }) {
               <div className="rounded-lg border border-border bg-surface-2 px-4 py-3 text-xs text-text-dim leading-relaxed">
                 ⚠️ Il faudra <span className="text-white">exactement 5 membres titulaires</span> pour pouvoir s'inscrire à un tournoi (RG-011).
               </div>
+
+              {/* Erreur serveur */}
+              {formError && (
+                <p className="text-danger text-sm text-center">{formError}</p>
+              )}
 
               {/* Actions */}
               <div className="flex justify-end gap-3 pt-2 border-t border-border">

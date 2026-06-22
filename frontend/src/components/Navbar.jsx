@@ -1,12 +1,14 @@
 import { Link, NavLink } from "react-router-dom"
-import { UserCircle } from "lucide-react"
+import { UserCircle, MessageCircle } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/AuthContext"
+import { useChat } from "@/contexts/ChatContext"
 import logo from "@/assets/RA_logo-removebg-preview.png"
 
 export default function Navbar() {
-  const { user: _user } = useAuth()
+  const { user } = useAuth()
+  const { totalUnread, openChat } = useChat()
 
   return (
     <nav className="grid grid-cols-3 items-center px-8 py-4 border-b border-border">
@@ -37,19 +39,38 @@ export default function Navbar() {
 
       {/* Auth — droite */}
       <div className="flex items-center gap-3 justify-self-end">
-        {/* TODO: conditionner sur `user` quand le back est prêt */}
-        <Link
-          to="/login"
-          className="text-sm text-foreground hover:text-white transition-colors px-4 py-2"
-        >
-          Connexion
-        </Link>
-        <Link to="/register" className={cn(buttonVariants({ size: "default" }))}>
-          S'inscrire
-        </Link>
-        <Link to="/profil" className="text-foreground hover:text-white transition-colors">
-          <UserCircle className="size-7 text-gold" />
-        </Link>
+        {user ? (
+          <>
+            <button
+              onClick={() => openChat()}
+              className="relative text-text-dim hover:text-white transition-colors"
+              aria-label="Messages"
+            >
+              <MessageCircle className="size-6" />
+              {totalUnread > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-gold rounded-full text-[10px] font-bold text-background flex items-center justify-center">
+                  {totalUnread > 9 ? "9+" : totalUnread}
+                </span>
+              )}
+            </button>
+            <Link to="/profil" className="flex items-center gap-2 text-foreground hover:text-white transition-colors">
+              <UserCircle className="size-7 text-gold" />
+              <span className="text-sm font-medium text-gold">{user.username}</span>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link
+              to="/login"
+              className="text-sm text-foreground hover:text-white transition-colors px-4 py-2"
+            >
+              Connexion
+            </Link>
+            <Link to="/register" className={cn(buttonVariants({ size: "default" }))}>
+              S'inscrire
+            </Link>
+          </>
+        )}
       </div>
     </nav>
   )

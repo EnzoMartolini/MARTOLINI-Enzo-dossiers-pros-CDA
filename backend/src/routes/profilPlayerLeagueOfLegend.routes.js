@@ -5,9 +5,16 @@ import {
   updateProfilPlayerLeagueOfLegend,
   deleteProfilPlayerLeagueOfLegend,
   getProfilPlayer,
+  getMyProfilPlayer,
+  upsertMyProfilPlayer,
 } from '../controllers/profilPlayerLeagueOfLegend.controller.js'
+import { requireAuth } from '../middlewares/requireAuth.js'
 
 const profilPlayerLeagueOfLegendRoutes = Router()
+
+// /me doit être enregistré AVANT /:id
+profilPlayerLeagueOfLegendRoutes.get('/me', requireAuth, getMyProfilPlayer)
+profilPlayerLeagueOfLegendRoutes.put('/me', requireAuth, upsertMyProfilPlayer)
 
 /**
  * @swagger

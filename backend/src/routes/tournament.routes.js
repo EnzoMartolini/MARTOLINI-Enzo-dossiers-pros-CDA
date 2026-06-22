@@ -2,6 +2,7 @@ import { Router } from 'express'
 import {
   createTournament,
   getTournaments,
+  getMyTournaments,
   getTournamentById,
   updateTournament,
   deleteTournament,
@@ -51,6 +52,7 @@ const tournamentRoutes = Router()
  *                 $ref: '#/components/schemas/Tournament'
  */
 tournamentRoutes.get('/', getTournaments)
+tournamentRoutes.get('/mine', requireAuth, getMyTournaments)
 
 /**
  * @swagger

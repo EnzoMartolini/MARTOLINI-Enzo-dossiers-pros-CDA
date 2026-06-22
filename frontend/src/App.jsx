@@ -1,6 +1,8 @@
 import { Routes, Route, Navigate } from "react-router-dom"
 import { AuthProvider } from "@/contexts/AuthContext"
+import { ChatProvider } from "@/contexts/ChatContext"
 import ProtectedRoute from "@/components/ProtectedRoute"
+import ChatDrawer from "@/components/ChatDrawer"
 import LoginPage from "@/pages/LoginPage"
 import RegisterPage from "@/pages/RegisterPage"
 import OAuthCallbackPage from "@/pages/OAuthCallbackPage"
@@ -15,6 +17,8 @@ import PlayersPage from "@/pages/PlayersPage"
 export default function App() {
   return (
     <AuthProvider>
+      <ChatProvider>
+      <ChatDrawer />
       <Routes>
         {/* Page d'accueil publique */}
         <Route path="/" element={<HomePage />} />
@@ -40,6 +44,7 @@ export default function App() {
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </ChatProvider>
     </AuthProvider>
   )
 }

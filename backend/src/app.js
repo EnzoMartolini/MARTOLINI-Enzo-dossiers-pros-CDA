@@ -11,12 +11,21 @@ import registrationRoutes from './routes/registration.routes.js'
 import rosterRoutes from './routes/roster.routes.js'
 import matchRoutes from './routes/match.routes.js'
 import requestRoutes from './routes/request.routes.js'
+import riotRoutes from './routes/riot.routes.js'
+import chatRoutes from './routes/chat.routes.js'
 import { swaggerSpec } from './config/swagger.js'
 
 const app = express()
 
+const ALLOWED_ORIGINS = process.env.FRONTEND_URL
+  ? [process.env.FRONTEND_URL]
+  : ['http://localhost:5173', 'http://localhost:5174']
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL ?? 'http://localhost:5173',
+  origin: (origin, cb) => {
+    if (!origin || ALLOWED_ORIGINS.includes(origin)) return cb(null, true)
+    cb(new Error(`CORS: origin ${origin} non autorisé`))
+  },
   credentials: true,
 }))
 app.use(express.json())
@@ -38,5 +47,7 @@ app.use('/api/tournaments/:id/registration', registrationRoutes)
 app.use('/api/teams/:id/rosters', rosterRoutes)
 app.use('/api/matches', matchRoutes)
 app.use('/api/request', requestRoutes)
+app.use('/api/riot', riotRoutes)
+app.use('/api/chat', chatRoutes)
 
 export default app

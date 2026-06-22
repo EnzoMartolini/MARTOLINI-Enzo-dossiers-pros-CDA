@@ -21,10 +21,14 @@ export const createTeamService = async ({ name, tag, userId }) => {
       game: 'LEAGUE_OF_LEGENDS',
       owner_id: userId,
     },
-    include: { user: { select: { id: true, username: true } } },
   })
 
-  return team
+  await prisma.profilPlayerLeagueOfLegend.updateMany({
+    where: { id_user: userId },
+    data: { team_id: team.id },
+  })
+
+  return getTeamByIdService(team.id)
 }
 
 export const getTeamsService = async ({ search } = {}) => {

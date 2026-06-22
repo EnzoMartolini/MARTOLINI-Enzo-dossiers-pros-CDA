@@ -33,6 +33,21 @@ export const createTournamentService = async ({
   })
 }
 
+export const getMyTournamentsService = async ({ userId }) => {
+  return prisma.tournament.findMany({
+    where: {
+      tournamentregistration: {
+        some: { roster: { team: { owner_id: userId } } },
+      },
+    },
+    include: {
+      user: { select: { id: true, username: true } },
+      _count: { select: { tournamentregistration: true } },
+    },
+    orderBy: { start_date: 'asc' },
+  })
+}
+
 export const getTournamentsService = async ({ status } = {}) => {
   return prisma.tournament.findMany({
     where: status ? { status } : undefined,

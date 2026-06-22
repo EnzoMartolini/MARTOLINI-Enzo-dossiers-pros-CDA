@@ -1,6 +1,12 @@
 import { prisma } from '../../prisma/prisma.js'
 
 export const joinRequestService = async ({ teamId, userId }) => {
+  const team = await prisma.team.findUnique({ where: { id: teamId } })
+  if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
+  if (team.owner_id === userId) {
+    throw Object.assign(new Error('Vous êtes le capitaine de cette équipe'), { status: 409 })
+  }
+
   const profil = await prisma.profilPlayerLeagueOfLegend.findUnique({ where: { id_user: userId } })
   if (!profil) {
     throw Object.assign(new Error('Vous devez avoir un profil joueur pour rejoindre une équipe'), { status: 403 })
