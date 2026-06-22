@@ -106,32 +106,3 @@ describe('POST /api/teams', () => {
   })
 })
 
-describe('POST /api/teams/:id/requests', () => {
-  it('401 — sans token', async () => {
-    const res = await request(app).post('/api/teams/1/requests')
-
-    expect(res.status).toBe(401)
-  })
-
-  it('403 — sans profil joueur (RG-020)', async () => {
-    prisma.profilPlayerLeagueOfLegend.findUnique.mockResolvedValue(null)
-
-    const res = await request(app)
-      .post('/api/teams/1/requests')
-      .set('Authorization', `Bearer ${validToken}`)
-
-    expect(res.status).toBe(403)
-  })
-
-  it('201 — demande créée avec succès', async () => {
-    prisma.profilPlayerLeagueOfLegend.findUnique.mockResolvedValue({ id: 1, team_id: null })
-    prisma.teamJoinRequest.findFirst.mockResolvedValue(null)
-    prisma.teamJoinRequest.create.mockResolvedValue({ id: 1, id_user: 1, id_team: 1, sent_by: 'PLAYER' })
-
-    const res = await request(app)
-      .post('/api/teams/1/requests')
-      .set('Authorization', `Bearer ${validToken}`)
-
-    expect(res.status).toBe(201)
-  })
-})

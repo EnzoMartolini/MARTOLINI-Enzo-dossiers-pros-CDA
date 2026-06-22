@@ -8,18 +8,19 @@ import {
   kickMember,
   transferOwner,
 } from '../controllers/team.controller.js'
+import { validate } from '../middlewares/validate.js'
+import { createTeamSchema, transferOwnerSchema } from '../schemas/team.schema.js'
+import { requireAuth } from '../middlewares/requireAuth.js'
 
 const teamRoutes = Router()
 
-// Routes publiques
 teamRoutes.get('/', getTeams)
 teamRoutes.get('/:id', getTeamById)
 
-// Routes protégées
-teamRoutes.post('/', createTeam)
-teamRoutes.patch('/:id', updateTeam)
-teamRoutes.delete('/:id', deleteTeam)
-teamRoutes.delete('/:id/members/:username', kickMember)
-teamRoutes.patch('/:id/captain', transferOwner)
+teamRoutes.post('/', requireAuth, validate(createTeamSchema), createTeam)
+teamRoutes.patch('/:id', requireAuth, updateTeam)
+teamRoutes.delete('/:id', requireAuth, deleteTeam)
+teamRoutes.delete('/:id/members/:username', requireAuth, kickMember)
+teamRoutes.patch('/:id/captain', requireAuth, validate(transferOwnerSchema), transferOwner)
 
 export default teamRoutes

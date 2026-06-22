@@ -19,7 +19,7 @@ vi.mock('bcrypt', () => ({
 import { prisma } from '../../../prisma/prisma.js'
 import {
   createUserService,
-  findUserService,
+  getUserByIdService,
   updateUserService,
   deleteUserService,
 } from '../../services/users.service.js'
@@ -32,7 +32,6 @@ const fakeUser = {
   role: 'PLAYER',
   created_at: new Date(),
 }
-const { password: _, ...safeUser } = fakeUser
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -61,11 +60,11 @@ describe('createUserService', () => {
   })
 })
 
-describe('findUserService', () => {
+describe('getUserByIdService', () => {
   it('retourne un utilisateur sans password', async () => {
     prisma.user.findUnique.mockResolvedValue(fakeUser)
 
-    const result = await findUserService({ username: 'testuser' })
+    const result = await getUserByIdService({ id: 1 })
 
     expect(result).not.toHaveProperty('password')
   })
@@ -73,7 +72,7 @@ describe('findUserService', () => {
   it('throw si utilisateur introuvable', async () => {
     prisma.user.findUnique.mockResolvedValue(null)
 
-    await expect(findUserService({ username: 'ghost' })).rejects.toThrow()
+    await expect(getUserByIdService({ id: 99 })).rejects.toThrow()
   })
 })
 
@@ -82,7 +81,7 @@ describe('updateUserService', () => {
     const updated = { ...fakeUser, mail: 'new@mail.com' }
     prisma.user.update.mockResolvedValue(updated)
 
-    const result = await updateUserService({ userId: 1, data: { mail: 'new@mail.com' } })
+    const result = await updateUserService({ id: 1, data: { mail: 'new@mail.com' } })
 
     expect(result).not.toHaveProperty('password')
   })
@@ -92,7 +91,7 @@ describe('deleteUserService', () => {
   it('supprime et retourne le user sans password', async () => {
     prisma.user.delete.mockResolvedValue(fakeUser)
 
-    const result = await deleteUserService({ userId: 1 })
+    const result = await deleteUserService({ id: 1 })
 
     expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: 1 } })
     expect(result).not.toHaveProperty('password')

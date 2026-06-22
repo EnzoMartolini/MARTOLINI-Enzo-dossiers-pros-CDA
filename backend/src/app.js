@@ -9,6 +9,7 @@ import tournamentRoutes from './routes/tournament.routes.js'
 import rosterRoutes from './routes/roster.routes.js'
 import matchRoutes from './routes/match.routes.js'
 import requestRoutes from './routes/request.routes.js'
+import registrationRoutes from './routes/registration.routes.js'
 
 const app = express()
 
@@ -28,7 +29,7 @@ app.use('/api/users', usersRoutes)
 app.use('/api/profilPlayerLeagueOfLegend', profilPlayerLeagueOfLegendRoutes)
 app.use('/api/teams', teamRoutes)
 app.use('/api/tournaments', tournamentRoutes)
-app.use('/tournaments/:id/registration', registrationRoutes)
+app.use('/api/tournaments/:id/registration', registrationRoutes)
 app.use('/api/teams/:id/rosters', rosterRoutes)
 app.use('/api/matches', matchRoutes)
 app.use('/api/request', requestRoutes)

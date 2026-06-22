@@ -15,7 +15,7 @@ vi.mock('../../../prisma/prisma.js', () => ({
 import { prisma } from '../../../prisma/prisma.js'
 import {
   createProfilPlayerLeagueOfLegendService,
-  findProfilPlayerLeagueOfLegendService,
+  getProfilPlayerLeagueOfLegendServiceById,
   updateProfilPlayerLeagueOfLegendService,
   deleteProfilPlayerLeagueOfLegendService,
 } from '../../services/profilPlayerLeagueOfLegend.service.js'
@@ -51,15 +51,15 @@ describe('createProfilPlayerLeagueOfLegendService', () => {
   })
 })
 
-describe('findProfilPlayerLeagueOfLegendService', () => {
-  it('throw si ni userId ni profilPlayerId fourni', async () => {
-    await expect(findProfilPlayerLeagueOfLegendService({})).rejects.toThrow()
+describe('getProfilPlayerLeagueOfLegendServiceById', () => {
+  it('throw si profilPlayerId non fourni', async () => {
+    await expect(getProfilPlayerLeagueOfLegendServiceById({})).rejects.toThrow()
   })
 
-  it('retourne le profil par userId', async () => {
+  it('retourne le profil par profilPlayerId', async () => {
     prisma.profilPlayerLeagueOfLegend.findUnique.mockResolvedValue(fakeProfil)
 
-    const result = await findProfilPlayerLeagueOfLegendService({ userId: 1 })
+    const result = await getProfilPlayerLeagueOfLegendServiceById({ profilPlayerId: 1 })
 
     expect(result.id_user).toBe(1)
   })
@@ -67,7 +67,7 @@ describe('findProfilPlayerLeagueOfLegendService', () => {
   it('throw si profil introuvable', async () => {
     prisma.profilPlayerLeagueOfLegend.findUnique.mockResolvedValue(null)
 
-    await expect(findProfilPlayerLeagueOfLegendService({ userId: 99 })).rejects.toThrow()
+    await expect(getProfilPlayerLeagueOfLegendServiceById({ profilPlayerId: 99 })).rejects.toThrow()
   })
 })
 

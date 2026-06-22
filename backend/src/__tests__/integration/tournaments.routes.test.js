@@ -126,9 +126,9 @@ describe('POST /api/tournaments', () => {
   })
 })
 
-describe('POST /api/tournaments/:id/register', () => {
+describe('POST /api/tournaments/:id/registration', () => {
   it('401 — sans token', async () => {
-    const res = await request(app).post('/api/tournaments/1/register').send({ rosterId: 1 })
+    const res = await request(app).post('/api/tournaments/1/registration').send({ rosterId: 1 })
 
     expect(res.status).toBe(401)
   })
@@ -137,7 +137,7 @@ describe('POST /api/tournaments/:id/register', () => {
     prisma.tournament.findUnique.mockResolvedValue({ ...fakeTournament, status: 'ONGOING', _count: { tournamentregistration: 2 } })
 
     const res = await request(app)
-      .post('/api/tournaments/1/register')
+      .post('/api/tournaments/1/registration')
       .set('Authorization', `Bearer ${validToken}`)
       .send({ rosterId: 1 })
 

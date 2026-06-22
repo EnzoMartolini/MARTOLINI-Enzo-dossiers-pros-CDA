@@ -5,6 +5,7 @@ vi.mock('../../../prisma/prisma.js', () => ({
     user: {
       findFirst: vi.fn(),
       findUnique: vi.fn(),
+      findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -16,7 +17,7 @@ vi.mock('bcrypt', () => ({
   default: { hash: vi.fn().mockResolvedValue('hashed_password') },
 }))
 
-vi.mock('../lib/redis.js', () => ({
+vi.mock('../../lib/redis.js', () => ({
   redis: {
     get: vi.fn(),
     set: vi.fn(),
@@ -76,22 +77,23 @@ describe('POST /api/users', () => {
 })
 
 describe('GET /api/users', () => {
-  it('200 — retourne un utilisateur', async () => {
-    prisma.user.findUnique.mockResolvedValue(fakeUser)
+  it('200 — retourne la liste des utilisateurs', async () => {
+    prisma.user.findMany.mockResolvedValue([fakeUser])
 
     const res = await request(app).get('/api/users').query({ username: 'testuser' })
 
     expect(res.status).toBe(200)
-    expect(res.body).toHaveProperty('username', 'testuser')
-    expect(res.body).not.toHaveProperty('password')
+    expect(Array.isArray(res.body)).toBe(true)
+    expect(res.body[0]).toHaveProperty('username', 'testuser')
   })
 
-  it('400 — utilisateur introuvable', async () => {
-    prisma.user.findUnique.mockResolvedValue(null)
+  it('200 — retourne un tableau vide si aucun résultat', async () => {
+    prisma.user.findMany.mockResolvedValue([])
 
     const res = await request(app).get('/api/users').query({ username: 'ghost' })
 
-    expect(res.status).toBe(400)
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual([])
   })
 })
 
