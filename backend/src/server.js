@@ -5,6 +5,7 @@ import { Server } from 'socket.io'
 import jwt from 'jsonwebtoken'
 import app from './app.js'
 import { registerChatHandlers } from './sockets/chat.socket.js'
+import { registerDraftHandlers } from './sockets/draft.socket.js'
 
 const PORT = process.env.PORT || 3000
 
@@ -33,6 +34,7 @@ io.use((socket, next) => {
 io.on('connection', (socket) => {
   socket.join(`user:${socket.user.id}`)
   registerChatHandlers(io, socket)
+  registerDraftHandlers(io, socket)
   socket.on('disconnect', () => {
     socket.leave(`user:${socket.user.id}`)
   })

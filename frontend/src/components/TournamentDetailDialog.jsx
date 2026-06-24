@@ -122,7 +122,13 @@ function advanceWinner(bracket, matchId, winnerTeam, score1, score2) {
           if (mIdx !== nextMatchIdx) return m
           const updated = {
             ...m,
-            [isFirstSlot ? "team1" : "team2"]: { name: winnerTeam.name, tag: winnerTeam.tag ?? "???", score: 0 },
+            [isFirstSlot ? "team1" : "team2"]: {
+              name:     winnerTeam.name,
+              tag:      winnerTeam.tag ?? "???",
+              rosterId: winnerTeam.rosterId,
+              id:       winnerTeam.id,
+              score:    0,
+            },
           }
           const t1Real = updated.team1.name !== "À déterminer"
           const t2Real = updated.team2.name !== "À déterminer"
@@ -656,7 +662,10 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
       await matchesService.submitResult(authFetch, matchId, winnerTeam.rosterId)
       const data = await tournamentsService.getById(tournament.id)
       if (data?.bracket) {
-        const fresh = applyStartedFlags(adaptBackendBracket(data.bracket), launchedMatchIds)
+        let fresh = applyStartedFlags(adaptBackendBracket(data.bracket), launchedMatchIds)
+        if (data?.status !== 'FINISHED') {
+          fresh = advanceWinner(fresh, matchId, winnerTeam, score1, score2)
+        }
         setLocalBracket(fresh)
       }
       if (data?.status === 'FINISHED') {
@@ -853,6 +862,7 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
                       onMatchSelect={handleMatchSelect}
                       isOrganizer={isOrganizer}
                       onMatchLaunch={handleLaunchMatch}
+                      userTeamId={userProfil?.team?.id}
                     />
                   : <p className="text-muted-foreground text-sm text-center py-10">
                       Le bracket sera disponible une fois le tournoi lancé.
