@@ -174,7 +174,7 @@ function UsersTab() {
 
   useEffect(() => {
     apiFetch("/api/users?limit=100")
-      .then((data) => setUsers(data.map(adaptUser)))
+      .then((data) => setUsers((data.users ?? data).map(adaptUser)))
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [])

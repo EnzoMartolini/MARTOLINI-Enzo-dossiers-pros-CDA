@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { requireAuth } from '../middlewares/requireAuth.js'
 import {
   getMatchById,
   getMatchesByTournamentId,
@@ -7,6 +8,7 @@ import {
   deleteMatch,
   generateNextRound,
   saveDraft,
+  submitGameResult,
 } from '../controllers/match.controller.js'
 
 const matchRoutes = Router()
@@ -47,7 +49,7 @@ const matchRoutes = Router()
  *       404:
  *         description: Match introuvable
  */
-router.get('/:id', getMatchById)
+matchRoutes.get('/:id', getMatchById)
 
 /**
  * @swagger
@@ -83,7 +85,7 @@ router.get('/:id', getMatchById)
  *       403:
  *         description: Non autorisé
  */
-router.post('/:id/draft', requireAuth, saveDraft)
-router.post('/:id/games', submitGameResult)
+matchRoutes.post('/:id/draft', requireAuth, saveDraft)
+matchRoutes.post('/:id/games', submitGameResult)
 
-export default router
+export default matchRoutes

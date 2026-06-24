@@ -21,8 +21,8 @@ export const getUserById = async (req, res) => {
 export const getUsers = async (req, res) => {
   try {
     const { page, limit, ...search } = req.query;
-    const user = await getUsersService({ search, page, limit });
-    res.status(200).json(user);
+    const { users, total } = await getUsersService({ search, page: parseInt(page) || 1, limit: parseInt(limit) || 20 });
+    res.status(200).json({ users, total });
   } catch (error) {
     res.status(400).json({ error: error.message });
   }

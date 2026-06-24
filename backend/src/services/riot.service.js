@@ -67,6 +67,32 @@ export async function getRiotPlayerByRiotId(gameName, tagLine) {
   return data
 }
 
+export async function getRiotRankByPuuid(puuid) {
+  if (!puuid) throw Object.assign(new Error('puuid requis'), { status: 400 })
+  if (!KEY()) throw Object.assign(new Error('RIOT_API_KEY non configurée'), { status: 500 })
+
+  const cacheKey = `riot:rank:${puuid}`
+  const cached = await redis.get(cacheKey)
+  if (cached) return JSON.parse(cached)
+
+  const leagues = await riotFetch(`${EUW}/lol/league/v4/entries/by-puuid/${puuid}`) ?? []
+  const soloQ   = leagues.find((l) => l.queueType === 'RANKED_SOLO_5x5') ?? null
+
+  const data = {
+    puuid,
+    soloQ: soloQ ? {
+      tier:   soloQ.tier,
+      rank:   soloQ.rank,
+      lp:     soloQ.leaguePoints,
+      wins:   soloQ.wins,
+      losses: soloQ.losses,
+    } : null,
+  }
+
+  await redis.set(cacheKey, JSON.stringify(data), 'EX', CACHE_TTL)
+  return data
+}
+
 export async function getRiotPlayerByPuuid(puuid) {
   if (!puuid) throw Object.assign(new Error('puuid requis'), { status: 400 })
   if (!KEY()) throw Object.assign(new Error('RIOT_API_KEY non configurée'), { status: 500 })

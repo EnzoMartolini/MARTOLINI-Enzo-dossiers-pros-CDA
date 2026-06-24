@@ -11,16 +11,17 @@ import { tournamentsService } from "@/services/tournaments.service"
 import { useAuth } from "@/contexts/AuthContext"
 
 const STATUS_MAP = {
-  UPCOMING: "OPEN",
-  ONGOING:  "ONGOING",
-  FINISHED: "COMPLETED",
-  CANCELLED: "COMPLETED",
+  UPCOMING:  "OPEN",
+  ONGOING:   "ONGOING",
+  FINISHED:  "COMPLETED",
+  CANCELLED: "CANCELLED",
 }
 
 export function adaptTournament(t, currentUserId = null) {
   return {
     ...t,
     nom: `Tournoi #${t.id}`,
+    rawStatus: t.status,
     status: STATUS_MAP[t.status] ?? t.status,
     teams: t._count?.tournamentregistration ?? 0,
     format_serie: t.seriesFormat,
@@ -38,6 +39,7 @@ export const STATUS_CONFIG = {
   OPEN:      { label: "Inscriptions ouvertes", variant: "hextech" },
   ONGOING:   { label: "En cours",              variant: "teal"    },
   COMPLETED: { label: "Terminé",               variant: "neutral" },
+  CANCELLED: { label: "Annulé",                variant: "danger"  },
   DRAFT:     { label: "À venir",               variant: "warning" },
 }
 
@@ -153,6 +155,12 @@ export default function TournamentsPage() {
   function handleTournamentCreated(tournament) {
     setTournaments((prev) => [adaptTournament(tournament), ...prev])
     setPage(1)
+  }
+
+  function handleTournamentStatusChange(tournamentId, newStatus) {
+    setTournaments((prev) => prev.map((t) =>
+      t.id === tournamentId ? { ...t, status: STATUS_MAP[newStatus] ?? newStatus } : t
+    ))
   }
 
   const filtered = activeFilter === "ALL"
@@ -292,6 +300,7 @@ export default function TournamentsPage() {
         open={!!selectedTournament}
         onOpenChange={(open) => { if (!open) { setSelectedTournament(null); setInitialTab("info") } }}
         initialTab={initialTab}
+        onStatusChange={handleTournamentStatusChange}
       />
 
       <CreateTournamentDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={handleTournamentCreated} />

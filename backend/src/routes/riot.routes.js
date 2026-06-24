@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { getRiotPlayer, searchRiotPlayer } from '../controllers/riot.controller.js'
+import { getRiotPlayer, getRiotRank, searchRiotPlayer } from '../controllers/riot.controller.js'
 
 const riotRoutes = Router()
 
@@ -44,6 +44,7 @@ riotRoutes.get('/search', searchRiotPlayer)
  *       404:
  *         description: Compte Riot introuvable
  */
+riotRoutes.get('/rank/:puuid', getRiotRank)
 riotRoutes.get('/player/:puuid', getRiotPlayer)
 
 export default riotRoutes

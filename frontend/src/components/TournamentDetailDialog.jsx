@@ -53,8 +53,8 @@ function adaptBackendBracket(backendBracket) {
       const winnerKey = completed ? (winner === roster1 ? "team1" : "team2") : null
       return {
         id:        matchId,
-        team1:     rosterMap[roster1] ?? { name: "À déterminer", tag: "???", rosterId: roster1 },
-        team2:     rosterMap[roster2] ?? { name: "À déterminer", tag: "???", rosterId: roster2 },
+        team1:     { ...(rosterMap[roster1] ?? { name: "À déterminer", tag: "???", rosterId: roster1 }), score: completed && winnerKey === "team1" ? 1 : completed ? 0 : null },
+        team2:     { ...(rosterMap[roster2] ?? { name: "À déterminer", tag: "???", rosterId: roster2 }), score: completed && winnerKey === "team2" ? 1 : completed ? 0 : null },
         started:   completed,
         completed,
         winner:    winnerKey,
@@ -417,7 +417,7 @@ function applyStartedFlags(bracket, startedIds) {
   }
 }
 
-export default function TournamentDetailDialog({ tournament, open, onOpenChange, initialTab = "info" }) {
+export default function TournamentDetailDialog({ tournament, open, onOpenChange, initialTab = "info", onStatusChange }) {
   const navigate = useNavigate()
   const { user, authFetch } = useAuth()
 
@@ -494,10 +494,12 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
       .finally(() => setLoadingAuth(false))
   }, [open, user, tournament?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Recharger le bracket depuis Redis à chaque ouverture du dialog (tournoi ONGOING)
+  // Recharger le bracket depuis Redis à chaque ouverture du dialog (ONGOING ou FINISHED)
   useEffect(() => {
     if (!open || !tournament?.id) return
-    if (tournament.status !== "ONGOING" && localStatus !== "ONGOING") return
+    const needsBracket = tournament.status === "ONGOING" || tournament.status === "FINISHED"
+      || localStatus === "ONGOING" || localStatus === "COMPLETED"
+    if (!needsBracket) return
     tournamentsService.getById(tournament.id)
       .then((data) => {
         if (data?.bracket) {
@@ -506,6 +508,7 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
         }
         if (data?.status === 'FINISHED' && localStatus !== "COMPLETED") {
           setLocalStatus("COMPLETED")
+          onStatusChange?.(tournament.id, 'FINISHED')
         }
       })
       .catch(() => {})
@@ -658,6 +661,7 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
       }
       if (data?.status === 'FINISHED') {
         setLocalStatus("COMPLETED")
+        onStatusChange?.(tournament.id, 'FINISHED')
         setTournamentWinner(winnerTeam.name)
         setMatchResultMsg(`${winnerTeam.name} remporte le tournoi !`)
       } else {

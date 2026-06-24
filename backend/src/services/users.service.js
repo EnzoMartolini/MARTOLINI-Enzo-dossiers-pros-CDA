@@ -85,20 +85,16 @@ export const getUsersService = async ({ search, page = 1, limit = 20 }) => {
   if (search?.mail)  where.mail = { contains: search.mail, mode: 'insensitive' };
   if (search?.role)  where.role = search.role.toUpperCase()
 
-  const user = await prisma.user.findMany({
-    where,
-    skip: (page -1)*limit,
-    take:limit,
-    select: {
-      id: true,
-      username: true,
-      mail: true,
-      role: true,
-      created_at: true,
-    }
-  })
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      skip: (page - 1) * limit,
+      take: limit,
+      select: { id: true, username: true, mail: true, role: true, created_at: true },
+    }),
+    prisma.user.count({ where }),
+  ])
 
-
-  return user
+  return { users, total }
 
 }

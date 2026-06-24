@@ -1,8 +1,17 @@
-import { getRiotPlayerByPuuid, getRiotPlayerByRiotId } from '../services/riot.service.js'
+import { getRiotPlayerByPuuid, getRiotPlayerByRiotId, getRiotRankByPuuid } from '../services/riot.service.js'
 
 export const getRiotPlayer = async (req, res) => {
   try {
     const data = await getRiotPlayerByPuuid(req.params.puuid)
+    res.json(data)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
+  }
+}
+
+export const getRiotRank = async (req, res) => {
+  try {
+    const data = await getRiotRankByPuuid(req.params.puuid)
     res.json(data)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })

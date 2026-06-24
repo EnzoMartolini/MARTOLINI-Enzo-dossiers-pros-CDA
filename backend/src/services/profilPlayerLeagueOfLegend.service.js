@@ -73,6 +73,11 @@ export const upsertMyProfilPlayerService = async ({ userId, puuid, role, rank })
   if (!userId) throw new Error('userId requis')
   if (!puuid || !role) throw new Error('puuid et role requis')
 
+  const conflict = await prisma.profilPlayerLeagueOfLegend.findUnique({ where: { puuid } })
+  if (conflict && conflict.id_user !== userId) {
+    throw Object.assign(new Error('Ce compte League of Legends est déjà lié à un autre utilisateur'), { status: 409 })
+  }
+
   return prisma.profilPlayerLeagueOfLegend.upsert({
     where:  { id_user: userId },
     create: { id_user: userId, puuid, role: role.toUpperCase(), rank: rank ?? '' },

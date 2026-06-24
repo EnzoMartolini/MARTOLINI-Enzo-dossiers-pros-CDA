@@ -262,7 +262,9 @@ function PlayerCard({ player, onClick }) {
         </div>
         <div className="min-w-0">
           <p className="text-white font-bold text-sm truncate">{player.username}</p>
-          <p className="text-text-dim text-xs truncate">{player.riotName}</p>
+          {player.team && (
+            <p className="text-text-dim text-xs truncate">{player.team.name}</p>
+          )}
         </div>
       </div>
 
@@ -322,7 +324,26 @@ export default function PlayersPage() {
 
   useEffect(() => {
     playersService.getAll({ limit: 1000 })
-      .then((data) => setPlayers(data.map(adaptPlayer)))
+      .then((data) => {
+        const adapted = data.map(adaptPlayer)
+        setPlayers(adapted)
+        // Fetch Riot stats en arrière-plan pour chaque joueur avec un vrai puuid
+        adapted.forEach((player) => {
+          if (!player.puuid || player.puuid.startsWith('placeholder')) return
+          riotService.getRank(player.puuid)
+            .then((riot) => {
+              if (!riot?.soloQ) return
+              const tier = riot.soloQ.tier.charAt(0) + riot.soloQ.tier.slice(1).toLowerCase()
+              setPlayers((prev) => prev.map((p) =>
+                p.id === player.id
+                  ? { ...p, rank: tier, division: riot.soloQ.rank ?? null,
+                      lp: riot.soloQ.lp, wins: riot.soloQ.wins, losses: riot.soloQ.losses }
+                  : p
+              ))
+            })
+            .catch(() => {})
+        })
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
   }, [])

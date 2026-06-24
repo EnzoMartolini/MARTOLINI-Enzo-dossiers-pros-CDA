@@ -5,6 +5,7 @@ import {
   updateMatchResultService,
   deleteMatchService,
   generateNextRoundService,
+  saveDraftService,
 } from '../services/match.service.js'
 
 export const getMatchById = async (req, res) => {
@@ -71,6 +72,33 @@ export const generateNextRound = async (req, res) => {
       tournamentId: parseInt(req.params.id),
     })
     res.status(200).json(bracket)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
+  }
+}
+
+export const saveDraft = async (req, res) => {
+  try {
+    const { bluePicks, redPicks, blueBans, redBans } = req.body ?? {}
+    const result = await saveDraftService({
+      matchId: parseInt(req.params.id),
+      bluePicks, redPicks, blueBans, redBans,
+    })
+    res.status(201).json(result)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
+  }
+}
+
+export const submitGameResult = async (req, res) => {
+  try {
+    const { winnerRosterId } = req.body ?? {}
+    if (!winnerRosterId) return res.status(400).json({ message: 'winnerRosterId requis' })
+    const result = await updateMatchResultService({
+      matchId: parseInt(req.params.id),
+      winnerRosterId: parseInt(winnerRosterId),
+    })
+    res.status(201).json(result)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
   }

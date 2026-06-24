@@ -5,6 +5,7 @@ import {
   Mail, Calendar, Shield, ChevronRight,
   Check, X, Crown,
   Gamepad2, RefreshCw, Search, Loader2, AlertCircle,
+  LayoutDashboard, ChevronLeft, Trash2, ShieldCheck, ShieldOff, Ban,
 } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Badge } from "@/components/ui/badge"
@@ -18,8 +19,9 @@ import { profilPlayerService } from "@/services/profilPlayer.service"
 import { playersService } from "@/services/players.service"
 import { teamsService } from "@/services/teams.service"
 import { tournamentsService } from "@/services/tournaments.service"
-import { adaptTournament } from "@/pages/TournamentsPage"
+import { adaptTournament, STATUS_CONFIG as TOURNAMENT_STATUS_CONFIG } from "@/pages/TournamentsPage"
 import { API_URL } from "@/services/api.js"
+import { adminService } from "@/services/admin.service.js"
 
 const DDR = "https://ddragon.leagueoflegends.com/cdn/15.1.1"
 const ROLE_API_MAP_REVERSE = { Top: "TOP", Jungle: "JUNGLE", Mid: "MID", ADC: "ADC", Support: "SUPPORT" }
@@ -36,6 +38,13 @@ const TABS = [
   { key: "lol",      label: "Joueur LoL",   icon: Gamepad2 },
   { key: "equipe",   label: "Mon équipe",   icon: Users    },
   { key: "tournois", label: "Mes tournois", icon: Trophy   },
+]
+
+const ADMIN_TABS = [
+  { key: "admin-dashboard", label: "Dashboard",  icon: LayoutDashboard },
+  { key: "admin-users",     label: "Utilisateurs", icon: User            },
+  { key: "admin-equipes",   label: "Équipes",    icon: Users           },
+  { key: "admin-tournois",  label: "Tournois",   icon: Trophy          },
 ]
 
 const TOURNAMENT_FILTERS = [
@@ -58,11 +67,28 @@ const ROLE_COLORS = {
 function Sidebar({ activeTab, onTabChange }) {
   const { logout, user } = useAuth()
   const navigate = useNavigate()
+  const isAdmin = user?.role === "ADMIN"
 
   async function handleLogout() {
     await logout()
     navigate("/")
   }
+
+  const NavBtn = ({ tabKey, label, Icon }) => (
+    <button
+      onClick={() => onTabChange(tabKey)}
+      className={[
+        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left w-full",
+        activeTab === tabKey
+          ? "bg-gold/10 text-gold"
+          : "text-muted-foreground hover:bg-surface-2 hover:text-white",
+      ].join(" ")}
+    >
+      <Icon className="size-4 shrink-0" />
+      {label}
+      {activeTab === tabKey && <ChevronRight className="size-3 ml-auto" />}
+    </button>
+  )
 
   return (
     <aside className="w-64 shrink-0 border-r border-border flex flex-col min-h-full">
@@ -73,28 +99,28 @@ function Sidebar({ activeTab, onTabChange }) {
         </div>
         <div className="overflow-hidden">
           <p className="text-white font-semibold text-sm truncate">{user?.username ?? "—"}</p>
-          <p className="text-text-dim text-xs truncate">@{user?.username ?? "—"}</p>
+          {isAdmin && <span className="text-[10px] text-gold font-bold uppercase tracking-wider">Admin</span>}
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="flex flex-col gap-1 p-3 flex-1">
+      <nav className="flex flex-col gap-1 p-3 flex-1 overflow-y-auto">
+        <p className="text-[10px] text-text-dim uppercase tracking-wider px-3 mb-1">Mon compte</p>
         {TABS.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => onTabChange(key)}
-            className={[
-              "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left w-full",
-              activeTab === key
-                ? "bg-gold/10 text-gold"
-                : "text-muted-foreground hover:bg-surface-2 hover:text-white",
-            ].join(" ")}
-          >
-            <Icon className="size-4 shrink-0" />
-            {label}
-            {activeTab === key && <ChevronRight className="size-3 ml-auto" />}
-          </button>
+          <NavBtn key={key} tabKey={key} label={label} Icon={Icon} />
         ))}
+
+        {isAdmin && (
+          <>
+            <div className="border-t border-border my-2" />
+            <p className="text-[10px] text-gold uppercase tracking-wider px-3 mb-1 flex items-center gap-1">
+              <Shield className="size-3" /> Administration
+            </p>
+            {ADMIN_TABS.map(({ key, label, icon: Icon }) => (
+              <NavBtn key={key} tabKey={key} label={label} Icon={Icon} />
+            ))}
+          </>
+        )}
       </nav>
 
       {/* Déconnexion */}
@@ -909,6 +935,569 @@ function LolTab({ onTabChange }) {
   )
 }
 
+// ── Admin : Dashboard ─────────────────────────────────────────────────────────
+function AdminDashboardTab() {
+  const { authFetch } = useAuth()
+  const [stats, setStats]   = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    adminService.getStats(authFetch)
+      .then(setStats)
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const formatDate = (iso) => iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—"
+
+  if (loading) return <div className="flex items-center gap-2 text-text-dim text-sm py-8"><Loader2 className="size-4 animate-spin" /> Chargement…</div>
+  if (!stats) return <p className="text-danger text-sm">Erreur de chargement</p>
+
+  const statCards = [
+    { label: "Utilisateurs",  value: stats.users.total,       color: "text-hextech" },
+    { label: "Équipes",       value: stats.teams.total,       color: "text-gold"    },
+    { label: "Joueurs LoL",   value: stats.players.total,     color: "text-success" },
+    { label: "Tournois",      value: stats.tournaments.total, color: "text-warning" },
+  ]
+
+  const tournamentStats = [
+    { label: "À venir",   value: stats.tournaments.UPCOMING,  color: "text-hextech" },
+    { label: "En cours",  value: stats.tournaments.ONGOING,   color: "text-teal"    },
+    { label: "Terminés",  value: stats.tournaments.FINISHED,  color: "text-text-dim"},
+    { label: "Annulés",   value: stats.tournaments.CANCELLED, color: "text-danger"  },
+  ]
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="text-xl font-bold text-white mb-1">Dashboard</h2>
+        <p className="text-sm text-muted-foreground">Vue d'ensemble de la plateforme</p>
+      </div>
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {statCards.map(({ label, value, color }) => (
+          <div key={label} className="bg-card border border-border rounded-xl p-5 flex flex-col gap-1">
+            <p className="text-text-dim text-xs uppercase tracking-wide">{label}</p>
+            <p className={`text-3xl font-bold ${color}`}>{value}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Tournois par statut */}
+      <div className="bg-card border border-border rounded-xl p-5">
+        <p className="text-xs font-semibold text-text-dim uppercase tracking-wide mb-4">Tournois par statut</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {tournamentStats.map(({ label, value, color }) => (
+            <div key={label} className="flex flex-col items-center gap-1 bg-surface-2 rounded-lg p-3">
+              <p className={`text-2xl font-bold ${color}`}>{value}</p>
+              <p className="text-xs text-text-dim">{label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Derniers inscrits */}
+      <div className="bg-card border border-border rounded-xl overflow-hidden">
+        <div className="px-5 py-3 border-b border-border">
+          <p className="text-xs font-semibold text-text-dim uppercase tracking-wide">Derniers inscrits</p>
+        </div>
+        <div className="divide-y divide-border">
+          {stats.recentUsers.map((u) => (
+            <div key={u.id} className="flex items-center justify-between px-5 py-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-surface-2 flex items-center justify-center shrink-0">
+                  <span className="text-xs font-bold text-gold">{u.username[0].toUpperCase()}</span>
+                </div>
+                <div>
+                  <p className="text-white text-sm font-medium">{u.username}</p>
+                  <p className="text-text-dim text-xs">{u.mail}</p>
+                </div>
+              </div>
+              <div className="text-right">
+                {u.role === "ADMIN" && <span className="text-[10px] text-gold font-bold uppercase bg-gold/10 px-2 py-0.5 rounded">Admin</span>}
+                <p className="text-text-dim text-xs mt-0.5">{formatDate(u.created_at)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Derniers tournois */}
+      <div className="bg-card border border-border rounded-xl overflow-hidden">
+        <div className="px-5 py-3 border-b border-border">
+          <p className="text-xs font-semibold text-text-dim uppercase tracking-wide">Derniers tournois créés</p>
+        </div>
+        <div className="divide-y divide-border">
+          {stats.recentTournaments.map((t) => {
+            const cfg = TOURNAMENT_STATUS_CONFIG[{ UPCOMING: "OPEN", ONGOING: "ONGOING", FINISHED: "COMPLETED", CANCELLED: "DRAFT" }[t.status]] ?? TOURNAMENT_STATUS_CONFIG.DRAFT
+            return (
+              <div key={t.id} className="flex items-center justify-between px-5 py-3">
+                <div>
+                  <p className="text-white text-sm font-medium">Tournoi #{t.id}</p>
+                  <p className="text-text-dim text-xs">par @{t.user?.username} · {t._count.tournamentregistration}/{t.max_teams} équipes</p>
+                </div>
+                <span className={`text-xs font-medium px-2 py-0.5 rounded border ${
+                  cfg.variant === "teal" ? "text-teal border-teal/30 bg-teal/10" :
+                  cfg.variant === "hextech" ? "text-hextech border-hextech/30 bg-hextech/10" :
+                  "text-text-dim border-border bg-surface-2"
+                }`}>{cfg.label}</span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Admin : Utilisateurs ──────────────────────────────────────────────────────
+const PAGE_SIZE_ADMIN = 15
+
+function AdminUsersTab() {
+  const { authFetch, user: me } = useAuth()
+  const [users, setUsers]       = useState([])
+  const [loading, setLoading]   = useState(true)
+  const [search, setSearch]     = useState("")
+  const [roleFilter, setRole]   = useState("")
+  const [page, setPage]         = useState(1)
+  const [total, setTotal]       = useState(0)
+  const [confirm, setConfirm]   = useState(null) // { type: 'delete'|'role', user }
+  const [actionErr, setActionErr] = useState(null)
+  const debounceRef             = useRef(null)
+
+  function load(s, r, p) {
+    setLoading(true)
+    adminService.getUsers({ page: p, limit: PAGE_SIZE_ADMIN, username: s, role: r })
+      .then((data) => {
+        const list = data?.users ?? (Array.isArray(data) ? data : [])
+        setUsers(list)
+        setTotal(data?.total ?? list.length)
+      })
+      .catch(() => { setUsers([]); setTotal(0) })
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => { load(search, roleFilter, page) }, [page, roleFilter]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function handleSearch(e) {
+    const val = e.target.value
+    setSearch(val)
+    setPage(1)
+    clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => load(val, roleFilter, 1), 300)
+  }
+
+  async function handleDelete(u) {
+    setActionErr(null)
+    try {
+      await adminService.deleteUser(authFetch, u.id)
+      setUsers((prev) => prev.filter((x) => x.id !== u.id))
+      setTotal((t) => t - 1)
+    } catch (err) { setActionErr(err.message) }
+    finally { setConfirm(null) }
+  }
+
+  async function handleToggleRole(u) {
+    setActionErr(null)
+    const newRole = u.role === "ADMIN" ? "PLAYER" : "ADMIN"
+    try {
+      const updated = await adminService.updateUserRole(authFetch, u.id, newRole)
+      setUsers((prev) => prev.map((x) => x.id === u.id ? { ...x, role: updated.role } : x))
+    } catch (err) { setActionErr(err.message) }
+    finally { setConfirm(null) }
+  }
+
+  const formatDate = (iso) => iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—"
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-xl font-bold text-white mb-1">Utilisateurs</h2>
+        <p className="text-sm text-muted-foreground">{total} utilisateur{total > 1 ? "s" : ""} au total</p>
+      </div>
+
+      {/* Filtres */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="relative flex-1 min-w-[180px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-text-dim pointer-events-none" />
+          <input
+            value={search}
+            onChange={handleSearch}
+            placeholder="Rechercher par pseudo…"
+            className="w-full pl-9 pr-4 py-2 bg-surface-2 border border-border rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-gold placeholder:text-text-dim"
+          />
+        </div>
+        {["", "PLAYER", "ADMIN"].map((r) => (
+          <button key={r} onClick={() => { setRole(r); setPage(1) }}
+            className={["px-3 py-2 rounded-lg text-xs font-medium border transition-colors",
+              roleFilter === r ? "bg-gold text-background border-gold" : "text-text-dim border-border hover:text-white hover:border-text-dim"
+            ].join(" ")}>
+            {r === "" ? "Tous" : r === "PLAYER" ? "Joueurs" : "Admins"}
+          </button>
+        ))}
+      </div>
+
+      {actionErr && <p className="text-danger text-sm">{actionErr}</p>}
+
+      {/* Confirmation dialog */}
+      {confirm && (
+        <div className="bg-card border border-danger/30 rounded-xl p-4 flex items-center justify-between gap-4">
+          <p className="text-sm text-white">
+            {confirm.type === "delete"
+              ? <>Supprimer <span className="font-bold text-danger">@{confirm.user.username}</span> ? Cette action est irréversible.</>
+              : <>Passer <span className="font-bold">@{confirm.user.username}</span> en <span className="font-bold">{confirm.user.role === "ADMIN" ? "PLAYER" : "ADMIN"}</span> ?</>
+            }
+          </p>
+          <div className="flex gap-2 shrink-0">
+            <button onClick={() => setConfirm(null)}
+              className="px-3 py-1.5 text-xs rounded-lg border border-border text-text-dim hover:text-white transition-colors">
+              Annuler
+            </button>
+            <button
+              onClick={() => confirm.type === "delete" ? handleDelete(confirm.user) : handleToggleRole(confirm.user)}
+              className={`px-3 py-1.5 text-xs rounded-lg font-medium transition-colors ${
+                confirm.type === "delete" ? "bg-danger text-white hover:bg-danger/80" : "bg-gold text-background hover:bg-gold/80"
+              }`}>
+              Confirmer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Liste */}
+      {loading ? (
+        <div className="flex items-center gap-2 text-text-dim text-sm py-8"><Loader2 className="size-4 animate-spin" /> Chargement…</div>
+      ) : (
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
+          <div className="divide-y divide-border">
+            {users.map((u) => (
+              <div key={u.id} className="flex items-center justify-between px-5 py-3 hover:bg-surface-2 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-gold/20 flex items-center justify-center shrink-0">
+                    <span className="text-sm font-bold text-gold">{(u.username ?? "?")[0].toUpperCase()}</span>
+                  </div>
+                  <div>
+                    <p className="text-white text-sm font-medium">{u.username}</p>
+                    <p className="text-text-dim text-xs">{u.mail}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <p className="text-text-dim text-xs hidden sm:block mr-1">{formatDate(u.created_at)}</p>
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
+                    u.role === "ADMIN" ? "bg-gold/10 text-gold" : "bg-surface-2 text-text-dim"
+                  }`}>{u.role}</span>
+                  {u.id !== me?.id && (
+                    <>
+                      <button
+                        onClick={() => setConfirm({ type: "role", user: u })}
+                        title={u.role === "ADMIN" ? "Rétrograder en joueur" : "Promouvoir admin"}
+                        className="p-1.5 rounded-lg text-text-dim hover:text-gold hover:bg-gold/10 transition-colors">
+                        {u.role === "ADMIN" ? <ShieldOff className="size-4" /> : <ShieldCheck className="size-4" />}
+                      </button>
+                      <button
+                        onClick={() => setConfirm({ type: "delete", user: u })}
+                        title="Supprimer"
+                        className="p-1.5 rounded-lg text-text-dim hover:text-danger hover:bg-danger/10 transition-colors">
+                        <Trash2 className="size-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+            {users.length === 0 && (
+              <p className="text-text-dim text-sm text-center py-10">Aucun utilisateur trouvé</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Pagination */}
+      {!loading && total > PAGE_SIZE_ADMIN && (
+        <div className="flex items-center justify-center gap-4">
+          <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
+            className="flex items-center gap-1 px-4 py-2 text-sm rounded-lg border border-border text-text-dim hover:text-white disabled:opacity-40 transition-colors">
+            <ChevronLeft className="size-4" /> Précédent
+          </button>
+          <span className="text-sm text-text-dim">
+            {page} / {Math.ceil(total / PAGE_SIZE_ADMIN)}
+          </span>
+          <button onClick={() => setPage((p) => p + 1)} disabled={page >= Math.ceil(total / PAGE_SIZE_ADMIN)}
+            className="flex items-center gap-1 px-4 py-2 text-sm rounded-lg border border-border text-text-dim hover:text-white disabled:opacity-40 transition-colors">
+            Suivant <ChevronRight className="size-4" />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Admin : Équipes ───────────────────────────────────────────────────────────
+function AdminEquipesTab() {
+  const { authFetch } = useAuth()
+  const [teams, setTeams]       = useState([])
+  const [loading, setLoading]   = useState(true)
+  const [search, setSearch]     = useState("")
+  const [page, setPage]         = useState(1)
+  const [confirm, setConfirm]   = useState(null)
+  const [actionErr, setActionErr] = useState(null)
+  const debounceRef             = useRef(null)
+
+  function load(name, p) {
+    setLoading(true)
+    adminService.getTeams({ page: p, limit: PAGE_SIZE_ADMIN, name })
+      .then((data) => setTeams(Array.isArray(data) ? data : []))
+      .catch(() => setTeams([]))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => { load(search, page) }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function handleSearch(e) {
+    const val = e.target.value
+    setSearch(val)
+    setPage(1)
+    clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => load(val, 1), 300)
+  }
+
+  async function handleDelete(t) {
+    setActionErr(null)
+    try {
+      await adminService.deleteTeam(authFetch, t.id)
+      setTeams((prev) => prev.filter((x) => x.id !== t.id))
+    } catch (err) { setActionErr(err.message) }
+    finally { setConfirm(null) }
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-xl font-bold text-white mb-1">Équipes</h2>
+        <p className="text-sm text-muted-foreground">{teams.length} équipe{teams.length > 1 ? "s" : ""} affichées</p>
+      </div>
+
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-text-dim pointer-events-none" />
+        <input value={search} onChange={handleSearch} placeholder="Rechercher une équipe…"
+          className="w-full max-w-sm pl-9 pr-4 py-2 bg-surface-2 border border-border rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-gold placeholder:text-text-dim" />
+      </div>
+
+      {actionErr && <p className="text-danger text-sm">{actionErr}</p>}
+
+      {confirm && (
+        <div className="bg-card border border-danger/30 rounded-xl p-4 flex items-center justify-between gap-4">
+          <p className="text-sm text-white">
+            Supprimer l'équipe <span className="font-bold text-danger">{confirm.name}</span> et tous ses membres ? Irréversible.
+          </p>
+          <div className="flex gap-2 shrink-0">
+            <button onClick={() => setConfirm(null)}
+              className="px-3 py-1.5 text-xs rounded-lg border border-border text-text-dim hover:text-white transition-colors">
+              Annuler
+            </button>
+            <button onClick={() => handleDelete(confirm)}
+              className="px-3 py-1.5 text-xs rounded-lg bg-danger text-white font-medium hover:bg-danger/80 transition-colors">
+              Supprimer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex items-center gap-2 text-text-dim text-sm py-8"><Loader2 className="size-4 animate-spin" /> Chargement…</div>
+      ) : (
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
+          <div className="divide-y divide-border">
+            {teams.map((t) => (
+              <div key={t.id} className="flex items-center justify-between px-5 py-3 hover:bg-surface-2 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-gold/20 flex items-center justify-center shrink-0">
+                    <Users className="size-4 text-gold" />
+                  </div>
+                  <div>
+                    <p className="text-white text-sm font-medium">{t.name} <span className="text-text-dim font-normal">[{t.tag}]</span></p>
+                    <p className="text-text-dim text-xs">@{t.owner?.username}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-text-dim">{t.memberCount ?? t._count?.profilPlayerLeagueOfLegend ?? 0}/5</span>
+                  <span className="text-xs text-text-dim bg-surface-2 border border-border px-2 py-0.5 rounded">{t.game}</span>
+                  <button onClick={() => setConfirm(t)} title="Supprimer l'équipe"
+                    className="p-1.5 rounded-lg text-text-dim hover:text-danger hover:bg-danger/10 transition-colors">
+                    <Trash2 className="size-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {teams.length === 0 && <p className="text-text-dim text-sm text-center py-10">Aucune équipe trouvée</p>}
+          </div>
+        </div>
+      )}
+
+      {!loading && teams.length === PAGE_SIZE_ADMIN && (
+        <div className="flex items-center justify-center gap-4">
+          <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
+            className="flex items-center gap-1 px-4 py-2 text-sm rounded-lg border border-border text-text-dim hover:text-white disabled:opacity-40 transition-colors">
+            <ChevronLeft className="size-4" /> Précédent
+          </button>
+          <span className="text-sm text-text-dim">Page {page}</span>
+          <button onClick={() => setPage((p) => p + 1)}
+            className="flex items-center gap-1 px-4 py-2 text-sm rounded-lg border border-border text-text-dim hover:text-white transition-colors">
+            Suivant <ChevronRight className="size-4" />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Admin : Tournois ──────────────────────────────────────────────────────────
+const ADMIN_TOURNAMENT_FILTERS = [
+  { key: "",           label: "Tous"      },
+  { key: "UPCOMING",   label: "À venir"   },
+  { key: "ONGOING",    label: "En cours"  },
+  { key: "FINISHED",   label: "Terminés"  },
+  { key: "CANCELLED",  label: "Annulés"   },
+]
+
+function AdminTournoisTab() {
+  const { authFetch } = useAuth()
+  const [tournaments, setTournaments] = useState([])
+  const [loading, setLoading]         = useState(true)
+  const [statusFilter, setStatus]     = useState("")
+  const [selected, setSelected]       = useState(null)
+  const [confirm, setConfirm]         = useState(null) // { type: 'delete'|'cancel', tournament }
+  const [actionErr, setActionErr]     = useState(null)
+
+  function reload() {
+    setLoading(true)
+    adminService.getTournaments({ status: statusFilter })
+      .then((data) => setTournaments(Array.isArray(data) ? data.map((t) => adaptTournament(t)) : []))
+      .catch(() => setTournaments([]))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => { reload() }, [statusFilter]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function handleDelete(t) {
+    setActionErr(null)
+    try {
+      await adminService.deleteTournament(authFetch, t.id)
+      setTournaments((prev) => prev.filter((x) => x.id !== t.id))
+    } catch (err) { setActionErr(err.message) }
+    finally { setConfirm(null) }
+  }
+
+  async function handleCancel(t) {
+    setActionErr(null)
+    try {
+      await adminService.cancelTournament(authFetch, t.id)
+      setTournaments((prev) => prev.map((x) =>
+        x.id === t.id ? { ...x, status: "CANCELLED", rawStatus: "CANCELLED" } : x
+      ))
+    } catch (err) { setActionErr(err.message) }
+    finally { setConfirm(null) }
+  }
+
+  const formatDate = (iso) => iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—"
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-xl font-bold text-white mb-1">Tournois</h2>
+        <p className="text-sm text-muted-foreground">{tournaments.length} tournoi{tournaments.length > 1 ? "s" : ""}</p>
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        {ADMIN_TOURNAMENT_FILTERS.map((f) => (
+          <button key={f.key} onClick={() => setStatus(f.key)}
+            className={["px-4 py-1.5 rounded-full text-sm font-medium border transition-colors",
+              statusFilter === f.key ? "bg-gold text-background border-gold" : "text-text-dim border-border hover:text-white hover:border-text-dim"
+            ].join(" ")}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {actionErr && <p className="text-danger text-sm">{actionErr}</p>}
+
+      {confirm && (
+        <div className="bg-card border border-danger/30 rounded-xl p-4 flex items-center justify-between gap-4">
+          <p className="text-sm text-white">
+            {confirm.type === "delete"
+              ? <>Supprimer <span className="font-bold text-danger">Tournoi #{confirm.tournament.id}</span> définitivement ?</>
+              : <>Annuler <span className="font-bold">Tournoi #{confirm.tournament.id}</span> ? Le tournoi restera visible.</>
+            }
+          </p>
+          <div className="flex gap-2 shrink-0">
+            <button onClick={() => setConfirm(null)}
+              className="px-3 py-1.5 text-xs rounded-lg border border-border text-text-dim hover:text-white transition-colors">
+              Annuler
+            </button>
+            <button
+              onClick={() => confirm.type === "delete" ? handleDelete(confirm.tournament) : handleCancel(confirm.tournament)}
+              className={`px-3 py-1.5 text-xs rounded-lg font-medium transition-colors ${
+                confirm.type === "delete" ? "bg-danger text-white hover:bg-danger/80" : "bg-warning text-background hover:bg-warning/80"
+              }`}>
+              Confirmer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex items-center gap-2 text-text-dim text-sm py-8"><Loader2 className="size-4 animate-spin" /> Chargement…</div>
+      ) : (
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
+          <div className="divide-y divide-border">
+            {tournaments.map((t) => {
+              const cfg = TOURNAMENT_STATUS_CONFIG[t.status] ?? TOURNAMENT_STATUS_CONFIG.DRAFT
+              const canCancel = t.status !== "COMPLETED" && t.status !== "CANCELLED"
+              return (
+                <div key={t.id} className="flex items-center justify-between px-5 py-3 hover:bg-surface-2 transition-colors">
+                  <button className="flex-1 text-left" onClick={() => setSelected(t)}>
+                    <p className="text-white text-sm font-medium">{t.nom}</p>
+                    <p className="text-text-dim text-xs">@{t.user?.username} · {t.teams}/{t.max_teams} équipes · {formatDate(t.start_time)}</p>
+                  </button>
+                  <div className="flex items-center gap-2 shrink-0 ml-3">
+                    <span className="text-xs text-text-dim hidden sm:block">{t.format_serie}</span>
+                    <span className={`text-xs font-medium px-2 py-0.5 rounded border ${
+                      cfg.variant === "teal"    ? "text-teal border-teal/30 bg-teal/10" :
+                      cfg.variant === "hextech" ? "text-hextech border-hextech/30 bg-hextech/10" :
+                      cfg.variant === "warning" ? "text-warning border-warning/30 bg-warning/10" :
+                      cfg.variant === "danger"  ? "text-danger border-danger/30 bg-danger/10" :
+                      "text-text-dim border-border bg-surface-2"
+                    }`}>{cfg.label}</span>
+                    {canCancel && (
+                      <button onClick={() => setConfirm({ type: "cancel", tournament: t })} title="Annuler le tournoi"
+                        className="p-1.5 rounded-lg text-text-dim hover:text-warning hover:bg-warning/10 transition-colors">
+                        <Ban className="size-4" />
+                      </button>
+                    )}
+                    <button onClick={() => setConfirm({ type: "delete", tournament: t })} title="Supprimer"
+                      className="p-1.5 rounded-lg text-text-dim hover:text-danger hover:bg-danger/10 transition-colors">
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+            {tournaments.length === 0 && <p className="text-text-dim text-sm text-center py-10">Aucun tournoi trouvé</p>}
+          </div>
+        </div>
+      )}
+
+      <TournamentDetailDialog
+        key={selected?.id}
+        tournament={selected}
+        open={!!selected}
+        onOpenChange={(o) => { if (!o) setSelected(null) }}
+      />
+    </div>
+  )
+}
+
 // ── ProfilePage ───────────────────────────────────────────────────────────────
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("infos")
@@ -923,6 +1512,10 @@ export default function ProfilePage() {
           {activeTab === "lol"      && <LolTab onTabChange={setActiveTab} />}
           {activeTab === "equipe"   && <EquipeTab />}
           {activeTab === "tournois" && <TournoisTab />}
+          {activeTab === "admin-dashboard" && <AdminDashboardTab />}
+          {activeTab === "admin-users"     && <AdminUsersTab />}
+          {activeTab === "admin-equipes"   && <AdminEquipesTab />}
+          {activeTab === "admin-tournois"  && <AdminTournoisTab />}
         </main>
       </div>
     </div>
