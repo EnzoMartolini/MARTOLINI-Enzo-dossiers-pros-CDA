@@ -95,6 +95,15 @@ export default function TournamentBracket({ bracket, onMatchSelect, isOrganizer 
   const containerH    = BASE_SLOT * numR1Matches
   const connectorPath = buildConnectorPaths(numRounds, numR1Matches)
 
+  const roundLabel = (r) => {
+    const n = r.matches.length
+    if (n === 1) return "Finale"
+    if (n === 2) return "Demi-finales"
+    if (n === 4) return "Quarts de finale"
+    if (n === 8) return "Huitièmes"
+    return `Round ${r.round}`
+  }
+
   return (
     <>
       <div className="overflow-x-auto pb-2">
@@ -102,11 +111,11 @@ export default function TournamentBracket({ bracket, onMatchSelect, isOrganizer 
         <div className="flex mb-3" style={{ width: svgW }}>
           {rounds.map((r, i) => (
             <div
-              key={r.id}
+              key={r.round ?? i}
               className="text-xs font-medium text-text-dim uppercase tracking-wide text-center shrink-0"
               style={{ width: MW, marginLeft: i > 0 ? CG : 0 }}
             >
-              {r.name}
+              {roundLabel(r)}
             </div>
           ))}
         </div>
@@ -130,7 +139,7 @@ export default function TournamentBracket({ bracket, onMatchSelect, isOrganizer 
 
           {rounds.map((round, rIdx) => (
             <div
-              key={round.id}
+              key={round.round ?? rIdx}
               style={{ position: "absolute", left: rIdx * (MW + CG), top: 0, width: MW, height: containerH }}
             >
               {round.matches.map((match, mIdx) => (

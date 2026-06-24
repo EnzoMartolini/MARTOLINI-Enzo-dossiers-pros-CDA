@@ -6,9 +6,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import TournamentBracket from "@/components/TournamentBracket"
 import MatchDetail from "@/components/MatchDetail"
-import { generateBracketFromTeams } from "@/data/mockBracket"
 import { useAuth } from "@/contexts/AuthContext"
 import { tournamentsService } from "@/services/tournaments.service"
+import { matchesService } from "@/services/matches.service"
 import { rostersService } from "@/services/rosters.service"
 import { profilPlayerService } from "@/services/profilPlayer.service"
 
@@ -37,6 +37,55 @@ function DetailRow({ icon: Icon, label, value, valueClassName }) {
       </span>
     </div>
   )
+}
+
+// ── Convertit le bracket backend (rosterId) en format frontend ────────────────
+function adaptBackendBracket(backendBracket) {
+  const rosterMap = {}
+  for (const { rosterId, team } of backendBracket.teams ?? []) {
+    rosterMap[rosterId] = { name: team.name, tag: team.tag ?? "???", rosterId, id: team.id }
+  }
+
+  const rounds = (backendBracket.rounds ?? []).map(({ round, matches }) => ({
+    round,
+    matches: matches.map(({ matchId, roster1, roster2, winner }) => {
+      const completed = winner != null
+      const winnerKey = completed ? (winner === roster1 ? "team1" : "team2") : null
+      return {
+        id:        matchId,
+        team1:     rosterMap[roster1] ?? { name: "À déterminer", tag: "???", rosterId: roster1 },
+        team2:     rosterMap[roster2] ?? { name: "À déterminer", tag: "???", rosterId: roster2 },
+        started:   completed,
+        completed,
+        winner:    winnerKey,
+      }
+    }),
+  }))
+
+  // Compléter avec des rounds placeholder pour les tours pas encore dans Redis
+  const numTeams = (backendBracket.teams ?? []).length
+  if (numTeams >= 2) {
+    const totalRounds = Math.ceil(Math.log2(numTeams))
+    while (rounds.length < totalRounds) {
+      const prev      = rounds[rounds.length - 1]
+      const nextCount = Math.floor(prev.matches.length / 2)
+      const nextRound = prev.round + 1
+      rounds.push({
+        round: nextRound,
+        matches: Array.from({ length: nextCount }, (_, i) => ({
+          id:        `tbd_${nextRound}_${i}`,
+          team1:     { name: "À déterminer", tag: "???" },
+          team2:     { name: "À déterminer", tag: "???" },
+          started:   false,
+          completed: false,
+          winner:    null,
+          pending:   true,
+        })),
+      })
+    }
+  }
+
+  return { ...backendBracket, rounds }
 }
 
 // ── Fait avancer le vainqueur dans le tour suivant ────────────────────────────
@@ -353,6 +402,21 @@ const TABS = [
   { key: "bracket", label: "Bracket"      },
 ]
 
+// Merge les flags "started" depuis le set des matchs lancés dans la session
+function applyStartedFlags(bracket, startedIds) {
+  if (!startedIds?.size) return bracket
+  return {
+    ...bracket,
+    rounds: bracket.rounds.map((r) => ({
+      ...r,
+      matches: r.matches.map((m) => ({
+        ...m,
+        started: m.started || startedIds.has(m.id),
+      })),
+    })),
+  }
+}
+
 export default function TournamentDetailDialog({ tournament, open, onOpenChange, initialTab = "info" }) {
   const navigate = useNavigate()
   const { user, authFetch } = useAuth()
@@ -361,6 +425,7 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
   const [selectedMatch, setSelectedMatch]       = useState(null)
   const [scoreMatch, setScoreMatch]             = useState(null)
   const [tournamentWinner, setTournamentWinner] = useState(null)
+  const [matchResultMsg, setMatchResultMsg]     = useState(null)
 
   // Auth data
   const [userProfil, setUserProfil]           = useState(null)
@@ -387,6 +452,15 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
       } catch {}
     }
     return null
+  })
+
+  // IDs des matchs dont la draft a été lancée (persiste en localStorage)
+  const [launchedMatchIds, setLaunchedMatchIds] = useState(() => {
+    if (!tournament?.id) return new Set()
+    try {
+      const raw = localStorage.getItem(`started_matches_${tournament?.id}`)
+      return new Set(JSON.parse(raw) ?? [])
+    } catch { return new Set() }
   })
 
   const [localTeams, setLocalTeams] = useState(tournament?.teams ?? 0)
@@ -419,6 +493,23 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
       .catch(() => {})
       .finally(() => setLoadingAuth(false))
   }, [open, user, tournament?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Recharger le bracket depuis Redis à chaque ouverture du dialog (tournoi ONGOING)
+  useEffect(() => {
+    if (!open || !tournament?.id) return
+    if (tournament.status !== "ONGOING" && localStatus !== "ONGOING") return
+    tournamentsService.getById(tournament.id)
+      .then((data) => {
+        if (data?.bracket) {
+          const fresh = applyStartedFlags(adaptBackendBracket(data.bracket), launchedMatchIds)
+          setLocalBracket(fresh)
+        }
+        if (data?.status === 'FINISHED' && localStatus !== "COMPLETED") {
+          setLocalStatus("COMPLETED")
+        }
+      })
+      .catch(() => {})
+  }, [open, tournament?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Persist bracket and status on change
   useEffect(() => {
@@ -488,10 +579,8 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
   async function handleLaunchTournament() {
     setLaunchError(null)
     try {
-      await tournamentsService.start(authFetch, tournament.id)
-      const registeredTeams = tournament.registeredTeams ?? []
-      const newBracket = generateBracketFromTeams(registeredTeams)
-      setLocalBracket(newBracket)
+      const backendBracket = await tournamentsService.start(authFetch, tournament.id)
+      setLocalBracket(adaptBackendBracket(backendBracket))
       setLocalStatus("ONGOING")
       setTab("bracket")
       setSelectedMatch(null)
@@ -501,36 +590,94 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
     }
   }
 
-  function handleMatchSelect(match) {
+  async function handleMatchSelect(match) {
+    // Organisateur : saisir le score uniquement si la draft a été lancée mais match pas encore terminé
     if (isOrganizer && match.started && !match.completed) {
       setScoreMatch(match)
-    } else if (match.completed) {
+      return
+    }
+    if (!match.completed) return
+
+    // Charger les picks/bans depuis le backend
+    try {
+      const data = await matchesService.getById(match.id)
+      const lolId1 = data.first_roster_rel?.leagueoflegendroster?.id
+      const lolId2 = data.second_roster_rel?.leagueoflegendroster?.id
+      const game   = data.game?.[0]
+      const lol    = game?.gameleagueoflegend
+
+      const champImg = (riotId) =>
+        `https://ddragon.leagueoflegends.com/cdn/15.1.1/img/champion/${riotId}.png`
+
+      const toItems = (arr) =>
+        (arr ?? []).map((x) => ({ name: x.champion.name, img: champImg(x.champion.riot_id) }))
+
+      const picks1 = toItems((lol?.pick ?? []).filter((p) => p.roster_id === lolId1))
+      const picks2 = toItems((lol?.pick ?? []).filter((p) => p.roster_id === lolId2))
+      const bans1  = toItems((lol?.ban  ?? []).filter((b) => b.roster_id === lolId1))
+      const bans2  = toItems((lol?.ban  ?? []).filter((b) => b.roster_id === lolId2))
+
+      const ROLE_ORDER = ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT']
+      const toPlayers = (comp) =>
+        ROLE_ORDER.map((role) => {
+          const m = (comp ?? []).find((c) => c.profil_player.role === role)
+          return m ? m.profil_player.user.username : '—'
+        })
+
+      const players1 = toPlayers(data.first_roster_rel?.leagueoflegendroster?.compositionleagueoflegendroster)
+      const players2 = toPlayers(data.second_roster_rel?.leagueoflegendroster?.compositionleagueoflegendroster)
+
+      setSelectedMatch({
+        ...match,
+        picks_bans: {
+          team1: { picks: picks1, bans: bans1, players: players1 },
+          team2: { picks: picks2, bans: bans2, players: players2 },
+        },
+      })
+    } catch {
       setSelectedMatch(match)
     }
   }
 
-  function handleScoreSubmit(matchId, score1, score2) {
-    let theMatch      = null
-    let matchRoundIdx = -1
-    localBracket.rounds.forEach((r, rIdx) => {
-      r.matches.forEach((m) => {
-        if (m.id === matchId) { theMatch = m; matchRoundIdx = rIdx }
-      })
+  async function handleScoreSubmit(matchId, score1, score2) {
+    let theMatch = null
+    localBracket.rounds.forEach((r) => {
+      r.matches.forEach((m) => { if (m.id === matchId) theMatch = m })
     })
     if (!theMatch) return
 
     const winnerTeam = score1 > score2 ? theMatch.team1 : theMatch.team2
-    const newBracket = advanceWinner(localBracket, matchId, winnerTeam, score1, score2)
-    setLocalBracket(newBracket)
     setScoreMatch(null)
 
-    if (matchRoundIdx === localBracket.rounds.length - 1) {
-      setLocalStatus("COMPLETED")
-      setTournamentWinner(winnerTeam.name)
+    try {
+      await matchesService.submitResult(authFetch, matchId, winnerTeam.rosterId)
+      const data = await tournamentsService.getById(tournament.id)
+      if (data?.bracket) {
+        const fresh = applyStartedFlags(adaptBackendBracket(data.bracket), launchedMatchIds)
+        setLocalBracket(fresh)
+      }
+      if (data?.status === 'FINISHED') {
+        setLocalStatus("COMPLETED")
+        setTournamentWinner(winnerTeam.name)
+        setMatchResultMsg(`${winnerTeam.name} remporte le tournoi !`)
+      } else {
+        setMatchResultMsg(`${winnerTeam.name} remporte ce match et se qualifie pour la suite !`)
+      }
+    } catch {
+      const newBracket = advanceWinner(localBracket, matchId, winnerTeam, score1, score2)
+      setLocalBracket(newBracket)
+      setMatchResultMsg(`${winnerTeam.name} remporte ce match !`)
     }
   }
 
-  function handleLaunchMatch(match) {
+  async function handleLaunchMatch(match) {
+    // Marquer comme lancé dans le set persisté (survit au rechargement Redis)
+    setLaunchedMatchIds((prev) => {
+      const next = new Set(prev)
+      next.add(match.id)
+      localStorage.setItem(`started_matches_${tournament.id}`, JSON.stringify([...next]))
+      return next
+    })
     setLocalBracket((prev) => ({
       ...prev,
       rounds: prev.rounds.map((round) => ({
@@ -541,13 +688,34 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
       })),
     }))
 
+    const ROLE_ORDER = ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT']
+    const playersFromRosters = (rosters, rosterId) => {
+      const roster = rosters.find((r) => r.id === rosterId)
+      const comp   = roster?.leagueoflegendroster?.compositionleagueoflegendroster ?? []
+      return ROLE_ORDER.map((role) => {
+        const m = comp.find((c) => c.profil_player.role === role)
+        return m ? { username: m.profil_player.user.username, role } : null
+      })
+    }
+
+    let bluePlayers = []
+    let redPlayers  = []
+    try {
+      const [rostersBlue, rostersRed] = await Promise.all([
+        rostersService.getByTeamId(authFetch, match.team1.id),
+        rostersService.getByTeamId(authFetch, match.team2.id),
+      ])
+      bluePlayers = playersFromRosters(rostersBlue, match.team1.rosterId)
+      redPlayers  = playersFromRosters(rostersRed,  match.team2.rosterId)
+    } catch {}
+
     navigate("/draft", {
       state: {
         match,
         tournamentId: tournament.id,
         openTab: "bracket",
-        blueTeam: { name: match.team1.name, tag: match.team1.tag ?? "BLUE", players: [] },
-        redTeam:  { name: match.team2.name, tag: match.team2.tag ?? "RED",  players: [] },
+        blueTeam: { name: match.team1.name, tag: match.team1.tag ?? "BLUE", players: bluePlayers },
+        redTeam:  { name: match.team2.name, tag: match.team2.tag ?? "RED",  players: redPlayers  },
       },
     })
   }
@@ -653,10 +821,22 @@ export default function TournamentDetailDialog({ tournament, open, onOpenChange,
             {/* Onglet Bracket */}
             {tab === "bracket" && !showBack && (
               <>
+                {/* Banner vainqueur du match */}
+                {matchResultMsg && !tournamentWinner && (
+                  <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-gold/40 bg-gold/10 mb-4">
+                    <Trophy className="size-5 text-gold shrink-0" />
+                    <p className="text-white font-semibold flex-1 text-sm">{matchResultMsg}</p>
+                    <button onClick={() => setMatchResultMsg(null)} className="text-text-dim hover:text-white transition-colors">
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Banner vainqueur du tournoi */}
                 {tournamentWinner && (
                   <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-gold/40 bg-gold/10 mb-4">
                     <Trophy className="size-5 text-gold shrink-0" />
-                    <div>
+                    <div className="flex-1">
                       <p className="text-xs text-gold/70 uppercase tracking-wide font-semibold">Vainqueur du tournoi</p>
                       <p className="text-white font-bold">{tournamentWinner}</p>
                     </div>

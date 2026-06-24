@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { requireAuth } from '../middlewares/requireAuth.js'
-import { getMatchById, submitGameResult } from '../controllers/match.controller.js'
+import { getMatchById, submitGameResult, saveDraft } from '../controllers/match.controller.js'
 
 const router = Router()
 
@@ -76,6 +76,7 @@ router.get('/:id', getMatchById)
  *       403:
  *         description: Non autorisé
  */
+router.post('/:id/draft', requireAuth, saveDraft)
 router.post('/:id/games', submitGameResult)
 
 export default router

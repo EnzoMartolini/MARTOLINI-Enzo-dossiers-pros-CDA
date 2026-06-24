@@ -10,41 +10,28 @@
  *   socket.on('draft:update', (serverState) => syncState(serverState))
  */
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { ArrowLeft, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import RoleIcon from "@/components/ui/RoleIcon"
 import { getPhaseLabel, filterChampions } from "@/utils/draft"
+import { useAuth } from "@/contexts/AuthContext"
+import { matchesService } from "@/services/matches.service"
 
-// ── DDragon ───────────────────────────────────────────────────────────────────
-const DDR = "https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion"
-const champImg = (name) => `${DDR}/${name}.png`
+// ── DDragon — version et URL image dynamiques ─────────────────────────────────
+let ddrVersion = "15.1.1"
+const champImg = (name) => `https://ddragon.leagueoflegends.com/cdn/${ddrVersion}/img/champion/${name}.png`
 
-// ── Champions disponibles (clés DDragon exactes) ──────────────────────────────
-const ALL_CHAMPIONS = [
-  "Aatrox","Ahri","Akali","Akshan","Alistar","Amumu","Anivia","Annie",
-  "Aphelios","Ashe","Azir","Bard","Blitzcrank","Brand","Braum","Caitlyn",
-  "Camille","Cassiopeia","Darius","Diana","Draven","Ekko","Elise","Ezreal",
-  "Fiora","Fizz","Garen","Gnar","Gragas","Graves","Hecarim","Irelia",
-  "Janna","Jax","Jayce","Jhin","Jinx","Karma","Katarina","Kayle",
-  "Khazix","Kindred","Leblanc","LeeSin","Leona","Lucian","Lulu","Lux",
-  "Malphite","Nautilus","Nidalee","Nunu","Orianna","Pantheon","Pyke",
-  "Qiyana","Rakan","Renekton","Rengar","Riven","Samira","Sejuani","Senna",
-  "Seraphine","Sion","Sivir","Sona","Soraka","Syndra","Thresh","Tristana",
-  "Tryndamere","Vayne","Veigar","Vi","Viktor","Volibear","Warwick",
-  "Xayah","Yasuo","Yone","Zed","Ziggs","Zilean","Zoe","Zyra",
-]
-const CHAMPIONS = [...new Set(ALL_CHAMPIONS)]
-
-// ── Champions par rôle ────────────────────────────────────────────────────────
-const CHAMPIONS_BY_ROLE = {
-  Top:     ["Aatrox","Camille","Darius","Fiora","Garen","Gnar","Irelia","Jax","Jayce","Malphite","Renekton","Riven","Sion","Tryndamere","Volibear"],
-  Jungle:  ["Amumu","Ekko","Elise","Gragas","Graves","Hecarim","Khazix","Kindred","LeeSin","Nidalee","Nunu","Rengar","Sejuani","Vi","Warwick"],
-  Mid:     ["Ahri","Akali","Akshan","Anivia","Annie","Azir","Cassiopeia","Diana","Fizz","Katarina","Leblanc","Lux","Orianna","Qiyana","Syndra","Viktor","Yasuo","Yone","Zed","Ziggs","Zilean","Zoe"],
-  ADC:     ["Aphelios","Ashe","Caitlyn","Draven","Ezreal","Jhin","Jinx","Lucian","Samira","Sivir","Tristana","Vayne","Xayah"],
-  Support: ["Alistar","Bard","Blitzcrank","Brand","Braum","Janna","Karma","Leona","Lulu","Nautilus","Pantheon","Pyke","Rakan","Senna","Seraphine","Sona","Soraka","Thresh","Zyra"],
+// Mapping DDragon tags → positions LoL (approximation standard)
+const TAG_TO_ROLES = {
+  Fighter:  ["Top", "Jungle"],
+  Tank:     ["Top", "Jungle", "Support"],
+  Mage:     ["Mid", "Support"],
+  Assassin: ["Mid", "Jungle"],
+  Marksman: ["ADC"],
+  Support:  ["Support"],
 }
 
 // ── Séquence officielle LoL (20 actions) ─────────────────────────────────────
@@ -237,7 +224,9 @@ function ChampionCard({ name, used, selected, onClick }) {
 export default function DraftPage() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { authFetch } = useAuth()
   const { match, blueTeam, redTeam, tournamentId } = location.state ?? {}
+  const draftSaved = useRef(false)
 
   const [step, setStep]           = useState(0)
   const [blueBans, setBlueBans]   = useState([])
@@ -249,6 +238,60 @@ export default function DraftPage() {
   const [search, setSearch]       = useState("")
   const [roleFilter, setRoleFilter] = useState("ALL")
 
+  // Champions chargés depuis DDragon
+  const [champions, setChampions]     = useState([])
+  const [champsByRole, setChampsByRole] = useState({})
+  const [loadingChamps, setLoadingChamps] = useState(true)
+
+  useEffect(() => {
+    const MERAKI_ROLE_MAP = { Top: "Top", Jungle: "Jungle", Middle: "Mid", Mid: "Mid", Bottom: "ADC", Support: "Support" }
+
+    const ddrPromise = fetch("https://ddragon.leagueoflegends.com/api/versions.json")
+      .then((r) => r.json())
+      .then((versions) => {
+        ddrVersion = versions[0]
+        return fetch(`https://ddragon.leagueoflegends.com/cdn/${ddrVersion}/data/fr_FR/champion.json`)
+      })
+      .then((r) => r.json())
+
+    const merakiPromise = fetch("https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions.json")
+      .then((r) => r.json())
+      .catch(() => null)
+
+    Promise.all([ddrPromise, merakiPromise])
+      .then(([ddrData, merakiData]) => {
+        const champData = Object.values(ddrData.data)
+        const allNames  = champData.map((c) => c.id).sort()
+
+        const byRole = { Top: [], Jungle: [], Mid: [], ADC: [], Support: [] }
+
+        if (merakiData) {
+          for (const champ of Object.values(merakiData)) {
+            const ddrId = champData.find((c) => c.key === String(champ.id))?.id ?? champ.name.replace(/[^a-zA-Z0-9]/g, "")
+            if (!allNames.includes(ddrId)) continue
+            for (const pos of champ.positions ?? []) {
+              const role = MERAKI_ROLE_MAP[pos]
+              if (role && !byRole[role].includes(ddrId)) byRole[role].push(ddrId)
+            }
+          }
+        } else {
+          for (const champ of champData) {
+            const added = new Set()
+            for (const tag of champ.tags) {
+              for (const role of TAG_TO_ROLES[tag] ?? []) {
+                if (!added.has(role)) { byRole[role].push(champ.id); added.add(role) }
+              }
+            }
+          }
+        }
+
+        setChampions(allNames)
+        setChampsByRole(byRole)
+        setLoadingChamps(false)
+      })
+      .catch(() => setLoadingChamps(false))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const isDone  = step >= DRAFT_SEQUENCE.length
   const current = isDone ? null : DRAFT_SEQUENCE[step]
 
@@ -258,6 +301,15 @@ export default function DraftPage() {
   const activeRedBanIdx   = current?.team === "red"  && current?.action === "ban"  ? redBans.length   : -1
   const activeBluePickIdx = current?.team === "blue" && current?.action === "pick" ? bluePicks.length : -1
   const activeRedPickIdx  = current?.team === "red"  && current?.action === "pick" ? redPicks.length  : -1
+
+  // Sauvegarde le draft en base quand la draft est terminée
+  useEffect(() => {
+    if (!isDone || draftSaved.current || !match?.id) return
+    draftSaved.current = true
+    matchesService.saveDraft(authFetch, match.id, {
+      bluePicks, redPicks, blueBans, redBans,
+    }).catch(() => {})
+  }, [isDone]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Effet 1 : countdown — reset à 30 à chaque nouveau step
   useEffect(() => {
@@ -271,12 +323,10 @@ export default function DraftPage() {
   useEffect(() => {
     if (isDone || timer > 0) return
     if (current?.action === "ban") {
-      // Ban raté : on marque le slot vide (null) et on avance dans la séquence
       if (current.team === "blue") setBlueBans((p) => [...p, null])
       else                         setRedBans((p)  => [...p, null])
     } else if (current?.action === "pick") {
-      // Pick forcé : champion aléatoire parmi les disponibles
-      const available = CHAMPIONS.filter((c) => !usedSet.has(c))
+      const available = champions.filter((c) => !usedSet.has(c))
       const random    = available[Math.floor(Math.random() * available.length)]
       if (random) {
         if (current.team === "blue") setBluePicks((p) => [...p, random])
@@ -303,7 +353,7 @@ export default function DraftPage() {
     setStep((s) => s + 1)
   }, [current])
 
-  const visibleChampions = filterChampions(CHAMPIONS, { search, roleFilter, roleMap: CHAMPIONS_BY_ROLE })
+  const visibleChampions = filterChampions(champions, { search, roleFilter, roleMap: champsByRole })
 
   if (!match || !blueTeam || !redTeam) {
     return (
@@ -467,20 +517,26 @@ export default function DraftPage() {
 
           {/* Grille de champions */}
           <div className="flex-1 overflow-y-auto">
-            <div
-              className="grid gap-1"
-              style={{ gridTemplateColumns: "repeat(auto-fill, minmax(68px, 1fr))" }}
-            >
-              {visibleChampions.map((name) => (
-                <ChampionCard
-                  key={name}
-                  name={name}
-                  used={usedSet.has(name)}
-                  selected={pending === name}
-                  onClick={(n) => !isDone && setPending(n)}
-                />
-              ))}
-            </div>
+            {loadingChamps ? (
+              <div className="flex items-center justify-center h-32 text-text-dim text-sm">
+                Chargement des champions…
+              </div>
+            ) : (
+              <div
+                className="grid gap-1"
+                style={{ gridTemplateColumns: "repeat(auto-fill, minmax(68px, 1fr))" }}
+              >
+                {visibleChampions.map((name) => (
+                  <ChampionCard
+                    key={name}
+                    name={name}
+                    used={usedSet.has(name)}
+                    selected={pending === name}
+                    onClick={(n) => !isDone && setPending(n)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

@@ -1,9 +1,22 @@
-import { getMatchByIdService, submitGameResultService } from '../services/match.service.js'
+import { getMatchByIdService, submitGameResultService, saveDraftService } from '../services/match.service.js'
 
 export const getMatchById = async (req, res) => {
   try {
     const match = await getMatchByIdService(parseInt(req.params.id))
     res.status(200).json(match)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
+  }
+}
+
+export const saveDraft = async (req, res) => {
+  try {
+    const { bluePicks, redPicks, blueBans, redBans } = req.body ?? {}
+    const result = await saveDraftService({
+      matchId: parseInt(req.params.id),
+      bluePicks, redPicks, blueBans, redBans,
+    })
+    res.status(200).json(result)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
   }

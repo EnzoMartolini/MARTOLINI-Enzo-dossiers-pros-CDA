@@ -24,9 +24,9 @@ async function main() {
     },
   })
 
-  // ── 15 joueurs ────────────────────────────────────────────────────────────────
+  // ── 20 joueurs ────────────────────────────────────────────────────────────────
   const users = []
-  for (let i = 1; i <= 15; i++) {
+  for (let i = 1; i <= 20; i++) {
     const u = await prisma.user.upsert({
       where:  { mail: `player${i}@test.com` },
       update: {},
@@ -58,10 +58,13 @@ async function main() {
 
   // ── 3 équipes (5 membres chacune + roster complet) ───────────────────────────
   const teamsDef = [
-    { name: 'Phoenix Rising', tag: 'PHX', indices: [0, 1, 2, 3, 4]   },
-    { name: 'Storm Brigade',  tag: 'STR', indices: [5, 6, 7, 8, 9]   },
+    { name: 'Phoenix Rising', tag: 'PHX', indices: [0,  1,  2,  3,  4]  },
+    { name: 'Storm Brigade',  tag: 'STR', indices: [5,  6,  7,  8,  9]  },
     { name: 'Iron Wolves',    tag: 'IWL', indices: [10, 11, 12, 13, 14] },
+    { name: 'Void Seekers',   tag: 'VDS', indices: [15, 16, 17, 18, 19] },
   ]
+
+  const createdRosters = []
 
   for (const def of teamsDef) {
     const owner = users[def.indices[0]]
@@ -86,7 +89,7 @@ async function main() {
 
     // Créer un roster complet si non existant
     const rosterName = `${def.name} Main`
-    const existingLol = await prisma.leagueOfLegendRoster.findUnique({ where: { name: rosterName } })
+    let existingLol = await prisma.leagueOfLegendRoster.findUnique({ where: { name: rosterName }, include: { roster: true } })
     if (!existingLol) {
       const roster = await prisma.roster.create({
         data: {
@@ -113,18 +116,22 @@ async function main() {
           })
         }
       }
+
+      createdRosters.push(roster)
+    } else {
+      createdRosters.push({ id: existingLol.roster.id })
     }
   }
 
-  // ── Tournoi de test ───────────────────────────────────────────────────────────
-  const tournamentExists = await prisma.tournament.findFirst()
-  if (!tournamentExists) {
+  // ── Tournoi de test + inscriptions ───────────────────────────────────────────
+  let tournament = await prisma.tournament.findFirst({ where: { owner_id: admin.id } })
+  if (!tournament) {
     const start = new Date()
     start.setDate(start.getDate() + 7)
     const end = new Date(start)
     end.setHours(end.getHours() + 6)
 
-    await prisma.tournament.create({
+    tournament = await prisma.tournament.create({
       data: {
         format:       'SINGLE_ELIMINATION',
         seriesFormat: 'BO1',
@@ -137,15 +144,28 @@ async function main() {
     })
   }
 
+  // Inscrire les 4 équipes au tournoi (si pas déjà fait)
+  for (const roster of createdRosters) {
+    const alreadyRegistered = await prisma.tournamentRegistration.findFirst({
+      where: { id_tournament: tournament.id, id_roster: roster.id },
+    })
+    if (!alreadyRegistered) {
+      await prisma.tournamentRegistration.create({
+        data: { id_tournament: tournament.id, id_roster: roster.id },
+      })
+    }
+  }
+
   console.log('\n✅ Seed terminé !')
   console.log('─────────────────────────────────────────')
-  console.log('  Joueurs : player1@test.com → player15@test.com')
+  console.log('  Joueurs : player1@test.com → player20@test.com')
   console.log('  Mot de passe joueurs : Test1234!')
   console.log('  Admin : admin@riftarena.com / Admin1234!')
-  console.log('  Équipes :')
+  console.log('  Équipes (toutes inscrites au tournoi) :')
   console.log('    • Phoenix Rising [PHX] — Player01→05')
   console.log('    • Storm Brigade  [STR] — Player06→10')
   console.log('    • Iron Wolves    [IWL] — Player11→15')
+  console.log('    • Void Seekers   [VDS] — Player16→20')
   console.log('─────────────────────────────────────────')
 }
 
