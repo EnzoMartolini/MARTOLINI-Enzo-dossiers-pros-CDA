@@ -1,3 +1,4 @@
+// backend/server.js
 import 'dotenv/config'
 import { createServer } from 'http'
 import { Server } from 'socket.io'

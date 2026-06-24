@@ -1,8 +1,15 @@
 import { Router } from 'express'
-import { requireAuth } from '../middlewares/requireAuth.js'
-import { getMatchById, submitGameResult, saveDraft } from '../controllers/match.controller.js'
+import {
+  getMatchById,
+  getMatchesByTournamentId,
+  createMatch,
+  updateMatchResult,
+  deleteMatch,
+  generateNextRound,
+  saveDraft,
+} from '../controllers/match.controller.js'
 
-const router = Router()
+const matchRoutes = Router()
 
 /**
  * @swagger

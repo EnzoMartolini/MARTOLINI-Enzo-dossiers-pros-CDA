@@ -8,3 +8,4 @@ RiftArena/
 .claude/
 node_modules/
 .husky
+.git

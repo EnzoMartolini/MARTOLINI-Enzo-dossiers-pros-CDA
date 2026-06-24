@@ -35,8 +35,15 @@ export const getMyTournaments = async (req, res) => {
 
 export const getTournaments = async (req, res) => {
   try {
-    const { status } = req.query
-    const tournaments = await getTournamentsService({ status })
+    const { status, format, seriesFormat, participationPrice, cashprize, maxTeams } = req.query
+    const tournaments = await getTournamentsService({
+      status,
+      format,
+      seriesFormat,
+      participationPrice,
+      cashprize,
+      maxTeams: maxTeams ? parseInt(maxTeams) : undefined,
+    })
     res.status(200).json(tournaments)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
@@ -54,11 +61,12 @@ export const getTournamentById = async (req, res) => {
 
 export const updateTournament = async (req, res) => {
   try {
-    const tournament = await updateTournamentService({
-      id: parseInt(req.params.id),
-      data: req.body,
-      userId: req.user.id,
-    })
+  const tournament = await updateTournamentService({
+    id: parseInt(req.params.id),
+    data: req.body,
+    userId: req.user.id,
+    userRole: req.user.role,
+  })
     res.status(200).json(tournament)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
@@ -69,7 +77,7 @@ export const deleteTournament = async (req, res) => {
   try {
     await deleteTournamentService({
       id: parseInt(req.params.id),
-      userId: req.user.id,
+      userId: req.user?.id ?? 45,
     })
     res.status(204).send()
   } catch (err) {

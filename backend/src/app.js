@@ -14,6 +14,10 @@ import requestRoutes from './routes/request.routes.js'
 import riotRoutes from './routes/riot.routes.js'
 import chatRoutes from './routes/chat.routes.js'
 import { swaggerSpec } from './config/swagger.js'
+import registrationRoutes from './routes/registration.routes.js'
+import gamesRoutes from './routes/games.routes.js'
+import { generateNextRound } from './controllers/match.controller.js'
+import { mockAuth } from './middlewares/mockAuth.js'
 
 const app = express()
 
@@ -44,8 +48,10 @@ app.use('/api/profilPlayerLeagueOfLegend', profilPlayerLeagueOfLegendRoutes)
 app.use('/api/teams', teamRoutes)
 app.use('/api/tournaments', tournamentRoutes)
 app.use('/api/tournaments/:id/registration', registrationRoutes)
+app.use('/api/tournaments/:id/registration', registrationRoutes)
 app.use('/api/teams/:id/rosters', rosterRoutes)
 app.use('/api/matches', matchRoutes)
+app.use('/api/games', gamesRoutes)
 app.use('/api/request', requestRoutes)
 app.use('/api/riot', riotRoutes)
 app.use('/api/chat', chatRoutes)

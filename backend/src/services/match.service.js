@@ -1,7 +1,10 @@
 import { prisma } from '../../prisma/prisma.js'
 import { redis } from '../lib/redis.js'
-
-const BRACKET_KEY = (id) => `bracket:${id}`
+import { BRACKET_KEY, advanceWinnerInBracket } from './bracket.service.js'
+import { createGameService, submitGameResultService } from './games.service.js'
+// Note : dépendance circulaire intentionnelle et fonctionnelle en ESM
+// match → game → bracket → match
+// Les fonctions sont appelées au runtime, pas à l'initialisation des modules
 
 // ── Détail d'un match ─────────────────────────────────────────────────────────
 
@@ -112,135 +115,145 @@ export const saveDraftService = async ({ matchId, bluePicks, redPicks, blueBans,
   return { gameId: game.id }
 }
 
-// ── Soumettre le résultat d'une game ─────────────────────────────────────────
-// RG-039 : capitaine only
-// RG-040 : match déjà terminé = bloqué
-// RG-041 : victoires selon format BO
-// RG-043 : cache Redis invalidé
+// ── Liste des matchs d'un tournoi ─────────────────────────────────────────────
 
-export const submitGameResultService = async ({ matchId, winnerRosterId, userId }) => {
-  const match = await prisma.match.findUnique({
-    where: { id: matchId },
+export const getMatchesByTournamentIdService = async (tournamentId) => {
+  const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId } })
+  if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
+
+  return prisma.match.findMany({
+    where: { id_tournament: tournamentId },
     include: {
-      game: true,
-      tournament: { select: { id: true, seriesFormat: true } },
+      first_roster_rel: { include: { team: { select: { id: true, name: true, tag: true } } } },
+      second_roster_rel: { include: { team: { select: { id: true, name: true, tag: true } } } },
+      winner_match_roster: { include: { team: { select: { id: true, name: true, tag: true } } } },
+      game: { orderBy: { id: 'asc' } },
+    },
+    orderBy: { id: 'asc' },
+  })
+}
+
+// ── Création d'un match ───────────────────────────────────────────────────────
+// Appelé par generateBracketService et advanceWinnerInBracket
+// Crée automatiquement la game 1 du match via createGameService
+
+export const createMatchService = async ({ tournamentId, firstRosterId, secondRosterId }) => {
+  const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId } })
+  if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
+  if (tournament.status !== 'ONGOING') {
+    throw Object.assign(new Error('Le tournoi n\'est pas en cours'), { status: 409 })
+  }
+
+  const match = await prisma.match.create({
+    data: {
+      first_roster: firstRosterId,
+      second_roster: secondRosterId,
+      id_tournament: tournamentId,
+    },
+    include: {
+      first_roster_rel: { include: { team: { select: { id: true, name: true, tag: true } } } },
+      second_roster_rel: { include: { team: { select: { id: true, name: true, tag: true } } } },
     },
   })
+
+  // Création automatique de la game 1 du match
+  await createGameService({ matchId: match.id })
+
+  return match
+}
+
+// ── Correction du résultat (admin) ────────────────────────────────────────────
+// Permet à l'admin de corriger un résultat erroné
+// Met à jour le bracket Redis en conséquence
+
+export const updateMatchResultService = async ({ matchId, winnerRosterId }) => {
+  const match = await prisma.match.findUnique({ where: { id: matchId } })
   if (!match) throw Object.assign(new Error('Match introuvable'), { status: 404 })
-  if (match.winner !== null) {
-    throw Object.assign(new Error('Ce match est déjà terminé'), { status: 409 })
-  }
-
-  // RG-039 : vérifier que l'user est capitaine d'un des rosters du match
-  const userProfil = await prisma.profilPlayerLeagueOfLegend.findUnique({
-    where: { id_user: userId },
-    include: {
-      compositionleagueoflegendroster: {
-        include: { roster: { include: { roster: true } } },
-      },
-    },
-  })
-
-  const composition = userProfil?.compositionleagueoflegendroster
-  if (!composition) {
-    throw Object.assign(new Error('Vous n\'êtes capitaine d\'aucun roster'), { status: 403 })
-  }
-  if (!composition.is_captain) {
-    throw Object.assign(new Error('Seul le capitaine peut soumettre un score'), { status: 403 })
-  }
-
-  const rosterBaseId = composition.roster?.roster?.id
-  if (rosterBaseId !== match.first_roster && rosterBaseId !== match.second_roster) {
-    throw Object.assign(new Error('Votre roster ne participe pas à ce match'), { status: 403 })
-  }
 
   if (winnerRosterId !== match.first_roster && winnerRosterId !== match.second_roster) {
     throw Object.assign(new Error('Roster gagnant invalide'), { status: 400 })
   }
 
-  const loserRosterId = winnerRosterId === match.first_roster ? match.second_roster : match.first_roster
+  const loserRosterId = winnerRosterId === match.first_roster
+    ? match.second_roster
+    : match.first_roster
 
-  // Réutiliser la game créée par le draft si elle existe, sinon en créer une
-  const pendingGame = match.game.find((g) => g.winner === null) ?? null
-  if (pendingGame) {
-    await prisma.game.update({
-      where: { id: pendingGame.id },
-      data: { winner: winnerRosterId, loser: loserRosterId, ended_at: new Date() },
-    })
-  } else {
-    await prisma.game.create({
-      data: { match_id: matchId, winner: winnerRosterId, loser: loserRosterId, started_at: new Date(), ended_at: new Date() },
-    })
-  }
+  const updated = await prisma.match.update({
+    where: { id: matchId },
+    data: { winner: winnerRosterId, loser: loserRosterId, ended_at: new Date() },
+    include: {
+      first_roster_rel: { include: { team: { select: { id: true, name: true, tag: true } } } },
+      second_roster_rel: { include: { team: { select: { id: true, name: true, tag: true } } } },
+    },
+  })
 
-  // RG-041 : compter les victoires et déterminer si le match est terminé
-  const games = await prisma.game.findMany({ where: { match_id: matchId } })
-  const winsFirst = games.filter((g) => g.winner === match.first_roster).length
-  const winsSecond = games.filter((g) => g.winner === match.second_roster).length
-  const winThreshold = { BO1: 1, BO3: 2, BO5: 3 }[match.tournament.seriesFormat]
+  // Mise à jour du bracket Redis
+  await advanceWinnerInBracket(match.id_tournament, matchId, winnerRosterId)
 
-  const matchWinner =
-    winsFirst >= winThreshold ? match.first_roster
-    : winsSecond >= winThreshold ? match.second_roster
-    : null
-
-  if (matchWinner !== null) {
-    const matchLoser = matchWinner === match.first_roster ? match.second_roster : match.first_roster
-    await prisma.match.update({
-      where: { id: matchId },
-      data: { winner: matchWinner, loser: matchLoser, ended_at: new Date() },
-    })
-    await advanceWinnerInBracket(match.tournament.id, matchId, matchWinner)
-  }
-
-  return { games, matchWinner }
+  return updated
 }
 
-// ── Avance le gagnant dans le bracket Redis ────────────────────────────────────
+// ── Suppression d'un match (admin) ────────────────────────────────────────────
+// En cas de match invalide (ex: équipe inscrite en double)
+// Retire également le match du bracket Redis
 
-const advanceWinnerInBracket = async (tournamentId, completedMatchId, winnerRosterId) => {
+export const deleteMatchService = async ({ matchId }) => {
+  const match = await prisma.match.findUnique({ where: { id: matchId } })
+  if (!match) throw Object.assign(new Error('Match introuvable'), { status: 404 })
+
+  // Retrait du match du bracket Redis
+  const cachedRaw = await redis.get(BRACKET_KEY(match.id_tournament))
+  if (cachedRaw) {
+    const bracket = JSON.parse(cachedRaw)
+    for (const round of bracket.rounds) {
+      round.matches = round.matches.filter((m) => m.matchId !== matchId)
+    }
+    await redis.set(BRACKET_KEY(match.id_tournament), JSON.stringify(bracket))
+  }
+
+  await prisma.match.delete({ where: { id: matchId } })
+}
+
+// ── Génération manuelle du round suivant (admin, urgence) ─────────────────────
+// Utilisé si advanceWinnerInBracket a échoué automatiquement
+// Vérifie que tous les matchs du round en cours sont terminés avant de générer
+
+export const generateNextRoundService = async ({ tournamentId }) => {
   const cachedRaw = await redis.get(BRACKET_KEY(tournamentId))
-  if (!cachedRaw) return
+  if (!cachedRaw) throw Object.assign(new Error('Bracket introuvable'), { status: 404 })
 
   const bracket = JSON.parse(cachedRaw)
+  const lastRound = bracket.rounds[bracket.rounds.length - 1]
 
-  let completedRoundIdx = -1
-  for (let r = 0; r < bracket.rounds.length; r++) {
-    const idx = bracket.rounds[r].matches.findIndex((m) => m.matchId === completedMatchId)
-    if (idx !== -1) {
-      bracket.rounds[r].matches[idx].winner = winnerRosterId
-      completedRoundIdx = r
-      break
-    }
+  // Bloque si des matchs sont encore en cours
+  const allDone = lastRound.matches.every((m) => m.winner !== null)
+  if (!allDone) {
+    throw Object.assign(new Error('Le round en cours n\'est pas terminé'), { status: 409 })
   }
 
-  if (completedRoundIdx === -1) return
-
-  const currentRound = bracket.rounds[completedRoundIdx]
-  const allDone = currentRound.matches.every((m) => m.winner !== null)
-
-  if (allDone) {
-    const winners = currentRound.matches.map((m) => m.winner)
-
-    if (winners.length === 1) {
-      // Finale terminée
-      await prisma.tournament.update({ where: { id: tournamentId }, data: { status: 'FINISHED' } })
-    } else {
-      // Créer les matchs du round suivant
-      const nextMatches = []
-      for (let i = 0; i + 1 < winners.length; i += 2) {
-        const match = await prisma.match.create({
-          data: {
-            first_roster: winners[i],
-            second_roster: winners[i + 1],
-            id_tournament: tournamentId,
-          },
-        })
-        nextMatches.push({ matchId: match.id, roster1: winners[i], roster2: winners[i + 1], winner: null })
-      }
-      bracket.rounds.push({ round: completedRoundIdx + 2, matches: nextMatches })
-    }
+  const winners = lastRound.matches.map((m) => m.winner)
+  if (winners.length === 1) {
+    throw Object.assign(new Error('Le tournoi est déjà en finale'), { status: 409 })
   }
 
+  // Création des matchs du round suivant, chacun avec sa game 1
+  const nextMatches = []
+  for (let i = 0; i + 1 < winners.length; i += 2) {
+    const match = await createMatchService({
+      tournamentId,
+      firstRosterId: winners[i],
+      secondRosterId: winners[i + 1],
+    })
+    nextMatches.push({
+      matchId: match.id,
+      roster1: winners[i],
+      roster2: winners[i + 1],
+      winner: null,
+    })
+  }
+
+  bracket.rounds.push({ round: lastRound.round + 1, matches: nextMatches })
   await redis.set(BRACKET_KEY(tournamentId), JSON.stringify(bracket))
+
+  return bracket
 }

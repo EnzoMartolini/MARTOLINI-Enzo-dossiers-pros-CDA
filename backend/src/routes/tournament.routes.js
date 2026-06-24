@@ -11,6 +11,7 @@ import {
 import { validate } from '../middlewares/validate.js'
 import { createTournamentSchema } from '../schemas/tournament.schema.js'
 import { requireAuth } from '../middlewares/requireAuth.js'
+import { generateNextRound, getMatchesByTournamentId } from '../controllers/match.controller.js'
 
 const tournamentRoutes = Router()
 
