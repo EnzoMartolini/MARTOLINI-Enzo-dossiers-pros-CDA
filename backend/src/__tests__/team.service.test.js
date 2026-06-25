@@ -12,6 +12,7 @@ vi.mock('../../prisma/prisma.js', () => ({
     profilPlayerLeagueOfLegend: {
       findUnique: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     user: {
       findUnique: vi.fn(),
@@ -30,9 +31,12 @@ beforeEach(() => vi.clearAllMocks())
 
 describe('createTeamService', () => {
   it('crée une équipe avec des données valides', async () => {
+    const fullTeam = { id: 1, name: 'Team Alpha', tag: 'ALPH', game: 'LEAGUE_OF_LEGENDS', created_at: new Date().toISOString(), user: { id: 1, username: 'owner' }, profilplayerleagueoflegend: [], teamjoinrequest: [] }
     prisma.team.findFirst.mockResolvedValue(null)
-    prisma.team.findUnique.mockResolvedValue(null)
-    prisma.team.create.mockResolvedValue({ id: 1, name: 'Team Alpha', tag: 'ALPH', game: 'LEAGUE_OF_LEGENDS', user: { id: 1, username: 'owner' } })
+    prisma.team.findUnique.mockResolvedValueOnce(null)       // check already-owner
+    prisma.team.create.mockResolvedValue({ id: 1, name: 'Team Alpha', tag: 'ALPH', game: 'LEAGUE_OF_LEGENDS' })
+    prisma.profilPlayerLeagueOfLegend.updateMany.mockResolvedValue({ count: 0 })
+    prisma.team.findUnique.mockResolvedValueOnce(fullTeam)   // getTeamByIdService
 
     const result = await createTeamService({ name: 'Team Alpha', tag: 'alph', userId: 1 })
 

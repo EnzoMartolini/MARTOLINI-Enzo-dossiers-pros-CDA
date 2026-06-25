@@ -8,7 +8,7 @@ vi.mock('../../../prisma/prisma.js', () => ({
   prisma: {
     team: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
     user: { findUnique: vi.fn() },
-    profilPlayerLeagueOfLegend: { findUnique: vi.fn(), update: vi.fn() },
+    profilPlayerLeagueOfLegend: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     teamJoinRequest: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
   },
 }))
@@ -82,8 +82,10 @@ describe('POST /api/teams', () => {
 
   it('201 — crée une équipe', async () => {
     prisma.team.findFirst.mockResolvedValue(null)
-    prisma.team.findUnique.mockResolvedValue(null)
+    prisma.team.findUnique.mockResolvedValueOnce(null)      // check already-owner
     prisma.team.create.mockResolvedValue(fakeTeam)
+    prisma.profilPlayerLeagueOfLegend.updateMany.mockResolvedValue({ count: 0 })
+    prisma.team.findUnique.mockResolvedValueOnce(fakeTeam)  // getTeamByIdService
 
     const res = await request(app)
       .post('/api/teams')

@@ -6,6 +6,7 @@ vi.mock('../../../prisma/prisma.js', () => ({
       findFirst: vi.fn(),
       findUnique: vi.fn(),
       findMany: vi.fn(),
+      count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -79,21 +80,23 @@ describe('POST /api/users', () => {
 describe('GET /api/users', () => {
   it('200 — retourne la liste des utilisateurs', async () => {
     prisma.user.findMany.mockResolvedValue([fakeUser])
+    prisma.user.count.mockResolvedValue(1)
 
     const res = await request(app).get('/api/users').query({ username: 'testuser' })
 
     expect(res.status).toBe(200)
-    expect(Array.isArray(res.body)).toBe(true)
-    expect(res.body[0]).toHaveProperty('username', 'testuser')
+    expect(Array.isArray(res.body.users)).toBe(true)
+    expect(res.body.users[0]).toHaveProperty('username', 'testuser')
   })
 
   it('200 — retourne un tableau vide si aucun résultat', async () => {
     prisma.user.findMany.mockResolvedValue([])
+    prisma.user.count.mockResolvedValue(0)
 
     const res = await request(app).get('/api/users').query({ username: 'ghost' })
 
     expect(res.status).toBe(200)
-    expect(res.body).toEqual([])
+    expect(res.body.users).toEqual([])
   })
 })
 
