@@ -151,7 +151,7 @@ router.delete('/:rosterId', deleteRoster)
  *       403:
  *         description: Ce joueur n'est pas membre de votre équipe
  */
-router.post('/:rosterId/addMember', addPlayerToRoster)
+router.post('/:rosterId/addMember', requireAuth, addPlayerToRoster)
 
 /**
  * @swagger
@@ -181,6 +181,6 @@ router.post('/:rosterId/addMember', addPlayerToRoster)
  *       200:
  *         description: Joueur retiré du roster
  */
-router.delete('/:rosterId/members/:profilId', removePlayerFromRoster)
+router.delete('/:rosterId/members/:profilId', requireAuth, removePlayerFromRoster)
 
 export default router

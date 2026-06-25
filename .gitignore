@@ -3,6 +3,7 @@ dist/
 .env
 .env.local
 .DS_Store
+coverage/
 # Ancien dossier — supprimer manuellement après fermeture de VS Code
 RiftArena/
 .claude/
