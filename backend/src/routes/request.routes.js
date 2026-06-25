@@ -4,11 +4,13 @@ import {
   invitePlayer,
   handleRequest,
   cancelRequest,
+  getNotifications,
 } from '../controllers/request.controller.js'
 import { requireAuth } from '../middlewares/requireAuth.js'
 
 const requestRoutes = Router()
 
+requestRoutes.get('/notifications', requireAuth, getNotifications)
 requestRoutes.post('/:id/requests', requireAuth, joinRequest)
 
 /**

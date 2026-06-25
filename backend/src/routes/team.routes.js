@@ -7,6 +7,7 @@ import {
   deleteTeam,
   kickMember,
   transferOwner,
+  getTeamMatches,
 } from '../controllers/team.controller.js'
 import { validate } from '../middlewares/validate.js'
 import { createTeamSchema, transferOwnerSchema } from '../schemas/team.schema.js'
@@ -226,5 +227,6 @@ teamRoutes.delete('/:id/members/:username', requireAuth, kickMember)
  *         description: Réservé au capitaine actuel
  */
 teamRoutes.patch('/:id/captain', requireAuth, validate(transferOwnerSchema), transferOwner)
+teamRoutes.get('/:id/matches', getTeamMatches)
 
 export default teamRoutes

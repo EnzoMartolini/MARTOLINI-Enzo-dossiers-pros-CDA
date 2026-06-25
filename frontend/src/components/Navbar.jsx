@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/AuthContext"
 import { useChat } from "@/contexts/ChatContext"
+import NotificationBell from "@/components/NotificationBell"
 import logo from "@/assets/RA_logo-removebg-preview.png"
 
 export default function Navbar() {
@@ -53,6 +54,7 @@ export default function Navbar() {
                 </span>
               )}
             </button>
+            <NotificationBell />
             <Link to="/profil" className="flex items-center gap-2 text-foreground hover:text-white transition-colors">
               <UserCircle className="size-7 text-gold" />
               <span className="text-sm font-medium text-gold">{user.username}</span>

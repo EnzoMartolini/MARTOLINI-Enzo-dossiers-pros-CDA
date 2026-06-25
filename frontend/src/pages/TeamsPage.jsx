@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react"
+import { useNavigate } from "react-router-dom"
 import { Search, Plus, Crown, Users } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Button } from "@/components/ui/button"
@@ -35,13 +36,15 @@ function adaptTeam(team) {
 
 // ── TeamCard ─────────────────────────────────────────────────────────────────
 function TeamCard({ team, onApply }) {
+  const navigate = useNavigate()
+
   function handleKeyDown(e) {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onApply(team) }
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`/equipes/${team.id}`) }
   }
 
   return (
     <article
-      onClick={() => onApply(team)}
+      onClick={() => navigate(`/equipes/${team.id}`)}
       onKeyDown={handleKeyDown}
       tabIndex={0}
       role="button"
@@ -98,8 +101,14 @@ function TeamCard({ team, onApply }) {
         </div>
       </div>
 
-      <div className="pt-2 border-t border-border mt-auto">
-        <span className="text-xs text-gold" aria-hidden="true">Postuler →</span>
+      <div className="pt-2 border-t border-border mt-auto flex items-center justify-between">
+        <span className="text-xs text-gold" aria-hidden="true">Voir l'équipe →</span>
+        <button
+          onClick={(e) => { e.stopPropagation(); onApply(team) }}
+          className="text-xs text-text-dim hover:text-white border border-border hover:border-text-dim px-2.5 py-1 rounded transition-colors"
+        >
+          Postuler
+        </button>
       </div>
     </article>
   )

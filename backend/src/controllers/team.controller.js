@@ -7,6 +7,7 @@ import {
   kickMemberService,
   transferOwnerService,
 } from '../services/team.service.js'
+import { getTeamMatchesService } from '../services/match.service.js'
 
 export const createTeam = async (req, res) => {
   try {
@@ -82,6 +83,15 @@ export const transferOwner = async (req, res) => {
       currentOwnerId: req.user.id,
     })
     res.status(200).json(team)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
+  }
+}
+
+export const getTeamMatches = async (req, res) => {
+  try {
+    const matches = await getTeamMatchesService(parseInt(req.params.id))
+    res.json(matches)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
   }

@@ -187,9 +187,12 @@ function InfosTab() {
 // ── Tab : Équipe ──────────────────────────────────────────────────────────────
 function EquipeTab() {
   const { authFetch, user } = useAuth()
-  const [team, setTeam]               = useState(undefined)
-  const [loading, setLoading]         = useState(true)
-  const [actionError, setActionError] = useState(null)
+  const [team, setTeam]                   = useState(undefined)
+  const [loading, setLoading]             = useState(true)
+  const [actionError, setActionError]     = useState(null)
+  const [kickConfirm, setKickConfirm]     = useState(null)   // username à exclure
+  const [transferTarget, setTransferTarget] = useState(null) // username pour transfer
+  const [acting, setActing]               = useState(false)
 
   async function loadTeam() {
     try {
@@ -220,6 +223,34 @@ function EquipeTab() {
       setTeam(await teamsService.getById(teamId))
     } catch (err) {
       setActionError(err.message)
+    }
+  }
+
+  async function handleKick(username) {
+    setActing(true)
+    setActionError(null)
+    try {
+      await teamsService.kickMember(authFetch, team.id, username)
+      setKickConfirm(null)
+      setTeam(await teamsService.getById(team.id))
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setActing(false)
+    }
+  }
+
+  async function handleTransferOwner(username) {
+    setActing(true)
+    setActionError(null)
+    try {
+      await teamsService.transferOwner(authFetch, team.id, username)
+      setTransferTarget(null)
+      setTeam(await teamsService.getById(team.id))
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setActing(false)
     }
   }
 
@@ -275,30 +306,86 @@ function EquipeTab() {
           {/* Membres */}
           <div className="flex flex-col gap-2">
             <p className="text-xs font-semibold text-text-dim uppercase tracking-wide">Membres</p>
+            {actionError && <p className="text-danger text-xs">{actionError}</p>}
             {team.members?.length > 0 ? (
               <div className="flex flex-col gap-2">
-                {team.members.map((m) => (
-                  <div key={m.id} className="flex items-center gap-3 bg-card border border-border rounded-lg px-4 py-3">
-                    <div className="w-8 h-8 rounded-full bg-surface-2 flex items-center justify-center shrink-0">
-                      <span className="text-sm font-bold text-gold">
-                        {(m.user?.username ?? "?")[0].toUpperCase()}
-                      </span>
+                {team.members.map((m) => {
+                  const isMemberOwner = m.user?.id === team.owner?.id
+                  const isKickConfirming   = kickConfirm === m.user?.username
+                  const isTransferConfirming = transferTarget === m.user?.username
+                  return (
+                    <div key={m.id} className="flex flex-col gap-2 bg-card border border-border rounded-lg px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-surface-2 flex items-center justify-center shrink-0">
+                          <span className="text-sm font-bold text-gold">
+                            {(m.user?.username ?? "?")[0].toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-white text-sm font-medium flex items-center gap-1.5 truncate">
+                            @{m.user?.username}
+                            {isMemberOwner && <Crown className="size-3 text-gold shrink-0" />}
+                          </p>
+                          <p className="text-text-dim text-xs">{m.rank ?? "Non classé"}</p>
+                        </div>
+                        {m.role && (
+                          <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded border text-text-dim border-border shrink-0">
+                            <RoleIcon role={ROLE_DISPLAY[m.role] ?? m.role} className="w-3 h-3" />
+                            {ROLE_DISPLAY[m.role] ?? m.role}
+                          </span>
+                        )}
+                        {isOwner && !isMemberOwner && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              onClick={() => setTransferTarget(isTransferConfirming ? null : m.user?.username)}
+                              className="text-xs text-gold border border-gold/30 bg-gold/10 hover:bg-gold/20 px-2 py-1 rounded transition-colors"
+                              title="Transférer le rôle owner"
+                            >
+                              <Crown className="size-3" />
+                            </button>
+                            <button
+                              onClick={() => setKickConfirm(isKickConfirming ? null : m.user?.username)}
+                              className="text-xs text-danger border border-danger/30 bg-danger/10 hover:bg-danger/20 px-2 py-1 rounded transition-colors"
+                              title="Exclure"
+                            >
+                              <X className="size-3" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Confirmation kick */}
+                      {isKickConfirming && (
+                        <div className="flex items-center gap-2 pl-11 pt-1">
+                          <p className="text-xs text-white flex-1">Exclure <span className="text-danger font-semibold">@{m.user?.username}</span> ?</p>
+                          <button
+                            onClick={() => handleKick(m.user?.username)}
+                            disabled={acting}
+                            className="text-xs font-semibold text-danger border border-danger/30 bg-danger/10 hover:bg-danger/20 px-2.5 py-1 rounded transition-colors"
+                          >
+                            Confirmer
+                          </button>
+                          <button onClick={() => setKickConfirm(null)} className="text-xs text-text-dim hover:text-white transition-colors">Annuler</button>
+                        </div>
+                      )}
+
+                      {/* Confirmation transfer owner */}
+                      {isTransferConfirming && (
+                        <div className="flex items-center gap-2 pl-11 pt-1">
+                          <p className="text-xs text-white flex-1">Transférer le rôle owner à <span className="text-gold font-semibold">@{m.user?.username}</span> ?</p>
+                          <button
+                            onClick={() => handleTransferOwner(m.user?.username)}
+                            disabled={acting}
+                            className="text-xs font-semibold text-gold border border-gold/30 bg-gold/10 hover:bg-gold/20 px-2.5 py-1 rounded transition-colors"
+                          >
+                            Confirmer
+                          </button>
+                          <button onClick={() => setTransferTarget(null)} className="text-xs text-text-dim hover:text-white transition-colors">Annuler</button>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-white text-sm font-medium flex items-center gap-1.5 truncate">
-                        @{m.user?.username}
-                        {m.user?.id === team.owner?.id && <Crown className="size-3 text-gold shrink-0" />}
-                      </p>
-                      <p className="text-text-dim text-xs">{m.rank ?? "Non classé"}</p>
-                    </div>
-                    {m.role && (
-                      <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded border text-text-dim border-border shrink-0">
-                        <RoleIcon role={ROLE_DISPLAY[m.role] ?? m.role} className="w-3 h-3" />
-                        {ROLE_DISPLAY[m.role] ?? m.role}
-                      </span>
-                    )}
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             ) : (
               <p className="text-text-dim text-sm">Aucun membre pour l'instant.</p>
@@ -316,7 +403,6 @@ function EquipeTab() {
                   </span>
                 )}
               </p>
-              {actionError && <p className="text-danger text-xs">{actionError}</p>}
               {team.pendingRequests?.length > 0 ? (
                 <div className="flex flex-col gap-2">
                   {team.pendingRequests.map((req) => (

@@ -78,6 +78,45 @@ export const handleRequestService = async ({ requestId, userId, status }) => {
   return updated
 }
 
+export const getNotificationsService = async ({ userId }) => {
+  // Invitations reçues : l'équipe a invité ce joueur
+  const invitations = await prisma.teamJoinRequest.findMany({
+    where: { id_user: userId, sent_by: 'TEAM', status: 'PENDING' },
+    include: { team: { select: { id: true, name: true, tag: true } } },
+    orderBy: { created_at: 'desc' },
+  })
+
+  // Demandes reçues : un joueur veut rejoindre l'équipe dont ce user est owner
+  const myTeam = await prisma.team.findFirst({
+    where: { owner_id: userId },
+    select: { id: true, name: true, tag: true },
+  })
+
+  const joinRequests = myTeam
+    ? await prisma.teamJoinRequest.findMany({
+        where: { id_team: myTeam.id, sent_by: 'PLAYER', status: 'PENDING' },
+        include: { user: { select: { id: true, username: true } } },
+        orderBy: { created_at: 'desc' },
+      })
+    : []
+
+  return {
+    invitations: invitations.map((r) => ({
+      id:         r.id,
+      type:       'TEAM_INVITE',
+      team:       r.team,
+      created_at: r.created_at,
+    })),
+    joinRequests: joinRequests.map((r) => ({
+      id:         r.id,
+      type:       'JOIN_REQUEST',
+      user:       r.user,
+      team:       myTeam,
+      created_at: r.created_at,
+    })),
+  }
+}
+
 export const cancelRequestService = async ({ requestId, userId }) => {
   const request = await prisma.teamJoinRequest.findUnique({ where: { id: requestId } })
   if (!request) throw Object.assign(new Error('Demande introuvable'), { status: 404 })

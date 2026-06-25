@@ -133,6 +133,25 @@ export const getMatchesByTournamentIdService = async (tournamentId) => {
   })
 }
 
+export const getTeamMatchesService = async (teamId) => {
+  return prisma.match.findMany({
+    where: {
+      OR: [
+        { first_roster_rel:  { id_team: teamId } },
+        { second_roster_rel: { id_team: teamId } },
+      ],
+      winner: { not: null },
+    },
+    include: {
+      first_roster_rel:    { include: { team: { select: { id: true, name: true, tag: true } } } },
+      second_roster_rel:   { include: { team: { select: { id: true, name: true, tag: true } } } },
+      winner_match_roster: { include: { team: { select: { id: true, name: true, tag: true } } } },
+      tournament:          { select: { id: true } },
+    },
+    orderBy: { id: 'desc' },
+  })
+}
+
 // ── Création d'un match ───────────────────────────────────────────────────────
 // Appelé par generateBracketService et advanceWinnerInBracket
 // Crée automatiquement la game 1 du match via createGameService

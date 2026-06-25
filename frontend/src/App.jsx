@@ -13,6 +13,7 @@ import TeamsPage from "@/pages/TeamsPage"
 import DraftPage from "@/pages/DraftPage"
 import AdminPage from "@/pages/AdminPage"
 import PlayersPage from "@/pages/PlayersPage"
+import TeamDetailPage from "@/pages/TeamDetailPage"
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
         {/* TODO: remettre ProtectedRoute quand le back est prêt */}
         <Route path="/profil" element={<ProfilePage />} />
         <Route path="/equipes" element={<TeamsPage />} />
+        <Route path="/equipes/:id" element={<TeamDetailPage />} />
 
         {/* Auth publiques */}
         <Route path="/login" element={<LoginPage />} />
