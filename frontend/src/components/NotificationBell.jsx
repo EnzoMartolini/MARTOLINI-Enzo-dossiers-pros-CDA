@@ -57,7 +57,7 @@ export default function NotificationBell() {
   ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative flex items-center">
       <button
         onClick={() => setOpen((o) => !o)}
         className="relative text-text-dim hover:text-white transition-colors"
