@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { auth } from '../middlewares/auth.js'
 import {
   createTeam,
   getTeams,
@@ -11,15 +12,13 @@ import {
 
 const teamRoutes = Router()
 
-// Routes publiques
 teamRoutes.get('/', getTeams)
 teamRoutes.get('/:id', getTeamById)
 
-// Routes protégées
-teamRoutes.post('/', createTeam)
-teamRoutes.patch('/:id', updateTeam)
-teamRoutes.delete('/:id', deleteTeam)
-teamRoutes.delete('/:id/members/:username', kickMember)
-teamRoutes.patch('/:id/captain', transferOwner)
+teamRoutes.post('/', auth, createTeam)
+teamRoutes.patch('/:id', auth, updateTeam)
+teamRoutes.delete('/:id', auth, deleteTeam)
+teamRoutes.delete('/:id/members/:username', auth, kickMember)
+teamRoutes.patch('/:id/captain', auth, transferOwner)
 
 export default teamRoutes

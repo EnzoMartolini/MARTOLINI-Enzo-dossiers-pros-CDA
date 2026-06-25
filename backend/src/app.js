@@ -11,8 +11,9 @@ import matchRoutes from './routes/match.routes.js'
 import requestRoutes from './routes/request.routes.js'
 import registrationRoutes from './routes/registration.routes.js'
 import gamesRoutes from './routes/games.routes.js'
+import pickBanRoutes from './routes/pickBan.routes.js'
 import { generateNextRound } from './controllers/match.controller.js'
-import { mockAuth } from './middlewares/mockAuth.js'
+import { auth } from './middlewares/auth.js'
 
 const app = express()
 
@@ -27,19 +28,16 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' })
 })
 
-if (process.env.NODE_ENV !== 'production') {
-  app.use(mockAuth)
-}
-
 app.use('/api/auth', authRoutes)
 app.use('/api/users', usersRoutes)
 app.use('/api/profilPlayerLeagueOfLegend', profilPlayerLeagueOfLegendRoutes)
 app.use('/api/teams', teamRoutes)
 app.use('/api/tournaments', tournamentRoutes)
-app.use('/api/tournaments/:id/registration', registrationRoutes)
-app.use('/api/teams/:id/rosters', rosterRoutes)
+app.use('/api/tournaments/:id/registration', auth, registrationRoutes)
+app.use('/api/teams/:id/rosters', auth, rosterRoutes)
 app.use('/api/matches', matchRoutes)
 app.use('/api/games', gamesRoutes)
-app.use('/api/request', requestRoutes)
+app.use('/api/games/:gameId', pickBanRoutes)
+app.use('/api/request', auth, requestRoutes)
 
 export default app

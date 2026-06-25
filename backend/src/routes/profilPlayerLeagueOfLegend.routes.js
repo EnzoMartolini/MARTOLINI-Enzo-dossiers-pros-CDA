@@ -1,12 +1,13 @@
 import { Router } from 'express'
+import { auth } from '../middlewares/auth.js'
 import { createProfilPlayerLeagueOfLegend, getProfilPlayerLeagueOfLegendById, updateProfilPlayerLeagueOfLegend, deleteProfilPlayerLeagueOfLegend, getProfilPlayer } from '../controllers/profilPlayerLeagueOfLegend.controller.js'
 
 const profilPlayerLeagueOfLegendRoutes = Router()
 
-profilPlayerLeagueOfLegendRoutes.post('/', createProfilPlayerLeagueOfLegend)
-profilPlayerLeagueOfLegendRoutes.get('/:id', getProfilPlayerLeagueOfLegendById)
 profilPlayerLeagueOfLegendRoutes.get('/', getProfilPlayer)
-profilPlayerLeagueOfLegendRoutes.patch('/:id', updateProfilPlayerLeagueOfLegend)
-profilPlayerLeagueOfLegendRoutes.delete('/:id', deleteProfilPlayerLeagueOfLegend)
+profilPlayerLeagueOfLegendRoutes.get('/:id', getProfilPlayerLeagueOfLegendById)
+profilPlayerLeagueOfLegendRoutes.post('/', auth, createProfilPlayerLeagueOfLegend)
+profilPlayerLeagueOfLegendRoutes.patch('/:id', auth, updateProfilPlayerLeagueOfLegend)
+profilPlayerLeagueOfLegendRoutes.delete('/:id', auth, deleteProfilPlayerLeagueOfLegend)
 
 export default profilPlayerLeagueOfLegendRoutes

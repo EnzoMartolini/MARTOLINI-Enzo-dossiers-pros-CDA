@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { auth } from '../middlewares/auth.js'
 import {
   createTournament,
   getTournaments,
@@ -13,11 +14,11 @@ const tournamentRoutes = Router()
 
 tournamentRoutes.get('/', getTournaments)
 tournamentRoutes.get('/:id', getTournamentById)
-tournamentRoutes.post('/', createTournament)
-tournamentRoutes.patch('/:id', updateTournament)
-tournamentRoutes.delete('/:id', deleteTournament)
-tournamentRoutes.post('/:id/start', startTournament)
 tournamentRoutes.get('/:id/matches', getMatchesByTournamentId)
-tournamentRoutes.post('/:id/nextRound', generateNextRound)
+tournamentRoutes.post('/', auth, createTournament)
+tournamentRoutes.patch('/:id', auth, updateTournament)
+tournamentRoutes.delete('/:id', auth, deleteTournament)
+tournamentRoutes.post('/:id/start', auth, startTournament)
+tournamentRoutes.post('/:id/nextRound', auth, generateNextRound)
 
 export default tournamentRoutes

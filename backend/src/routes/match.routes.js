@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { auth } from '../middlewares/auth.js'
 import {
   getMatchById,
   getMatchesByTournamentId,
@@ -10,12 +11,10 @@ import {
 
 const matchRoutes = Router()
 
-// Publiques
 matchRoutes.get('/:id', getMatchById)
 
-// Admin
-matchRoutes.post('/', createMatch)
-matchRoutes.patch('/:id/result', updateMatchResult)
-matchRoutes.delete('/:id', deleteMatch)
+matchRoutes.post('/', auth, createMatch)
+matchRoutes.patch('/:id/result', auth, updateMatchResult)
+matchRoutes.delete('/:id', auth, deleteMatch)
 
 export default matchRoutes
