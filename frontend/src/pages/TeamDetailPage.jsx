@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { useParams, useNavigate, useSearchParams } from "react-router-dom"
+import { useParams, useNavigate } from "react-router-dom"
 import { ArrowLeft, Crown, Users, Trophy, CheckCircle, XCircle, Minus } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import RoleIcon from "@/components/ui/RoleIcon"
@@ -15,14 +15,9 @@ const ROLE_COLORS = {
   Support: "text-gold",
 }
 
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })
-}
-
 export default function TeamDetailPage() {
-  const { id }        = useParams()
-  const navigate      = useNavigate()
-  const [searchParams] = useSearchParams()
+  const { id }   = useParams()
+  const navigate = useNavigate()
 
   const [team, setTeam]       = useState(null)
   const [matches, setMatches] = useState([])

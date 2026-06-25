@@ -1,4 +1,4 @@
-import { API_URL, apiFetch } from './api.js'
+import { API_URL } from './api.js'
 
 export const profilPlayerService = {
   getMe: (authFetch) =>

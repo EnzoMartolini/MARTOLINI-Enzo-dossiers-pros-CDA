@@ -167,7 +167,7 @@ function adaptUser(u) {
 // ── Tab : Utilisateurs ────────────────────────────────────────────────────────
 function UsersTab() {
   const [users, setUsers]       = useState([])
-  const [loading, setLoading]   = useState(true)
+  const [_loading, setLoading]  = useState(true)
   const [search, setSearch]     = useState("")
   const [filter, setFilter]     = useState("ALL")
   const [confirmBan, setConfirmBan] = useState(null)
@@ -329,9 +329,9 @@ function UsersTab() {
 
 // ── Tab : Équipes ─────────────────────────────────────────────────────────────
 function TeamsTab() {
-  const [teams, setTeams]           = useState([])
-  const [loading, setLoading]       = useState(true)
-  const [search, setSearch]         = useState("")
+  const [teams, setTeams]             = useState([])
+  const [_loading, setLoading]        = useState(true)
+  const [search, setSearch]           = useState("")
   const [dissolveTarget, setDissolveTarget] = useState(null)
 
   useEffect(() => {
@@ -420,7 +420,7 @@ function TeamsTab() {
 // ── Tab : Tournois ────────────────────────────────────────────────────────────
 function TournamentsTab() {
   const [tournaments, setTournaments]   = useState([])
-  const [loading, setLoading]           = useState(true)
+  const [_loading, setLoading]          = useState(true)
   const [pendingRegs, setPendingRegs]   = useState(MOCK_PENDING_REGISTRATIONS)
 
   useEffect(() => {

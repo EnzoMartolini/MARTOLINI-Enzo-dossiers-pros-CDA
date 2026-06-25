@@ -74,7 +74,7 @@ function PlayerDetailDialog({ player, onClose }) {
 
   const soloQ = riot?.soloQ
   const wr = soloQ ? winRate(soloQ.wins, soloQ.losses) : 0
-  const rankColor = soloQ ? (RANK_COLORS[soloQ.tier.charAt(0) + soloQ.tier.slice(1).toLowerCase()] ?? {}) : {}
+  const _rankColor = soloQ ? (RANK_COLORS[soloQ.tier.charAt(0) + soloQ.tier.slice(1).toLowerCase()] ?? {}) : {}
 
   return (
     <div
