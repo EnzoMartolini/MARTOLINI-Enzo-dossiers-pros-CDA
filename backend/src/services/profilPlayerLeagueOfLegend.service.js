@@ -76,12 +76,36 @@ export const deleteProfilPlayerLeagueOfLegendService = async ({ profilPlayerId }
     return profilPlayer
 }
 
+export const getMyProfilPlayerService = async (userId) => {
+  return prisma.profilPlayerLeagueOfLegend.findUnique({
+    where: { id_user: userId },
+    include: { team: { select: { id: true, name: true, tag: true, owner_id: true } } },
+  })
+}
+
+export const upsertMyProfilPlayerService = async ({ userId, puuid, role, rank }) => {
+  if (!userId) throw new Error('userId requis')
+  if (!puuid || !role) throw new Error('puuid et role requis')
+
+  const conflict = await prisma.profilPlayerLeagueOfLegend.findUnique({ where: { puuid } })
+  if (conflict && conflict.id_user !== userId) {
+    throw Object.assign(new Error('Ce compte League of Legends est déjà lié à un autre utilisateur'), { status: 409 })
+  }
+
+  return prisma.profilPlayerLeagueOfLegend.upsert({
+    where:  { id_user: userId },
+    create: { id_user: userId, puuid, role: role.toUpperCase(), rank: rank ?? '' },
+    update: { puuid, role: role.toUpperCase(), rank: rank ?? '' },
+  })
+}
+
 export const getProfilPlayerLeagueOfLegendService = async ({ search, page = 1, limit = 20 }) => {
 
   const where = {}
-  if (search?.role)  where.role = search.role.toUpperCase();
-  if (search?.rank)  where.rank = { contains: search.rank, mode: 'insensitive' }
+  if (search?.role)     where.role = search.role.toUpperCase()
+  if (search?.rank)     where.rank = { contains: search.rank, mode: 'insensitive' }
   if (search?.team_id)  where.team_id = parseInt(search.team_id)
+  if (search?.username) where.user = { username: { contains: search.username, mode: 'insensitive' } }
 
   const profilPlayer = await prisma.profilPlayerLeagueOfLegend.findMany({
     where,

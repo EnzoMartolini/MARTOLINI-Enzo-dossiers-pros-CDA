@@ -1,4 +1,3 @@
-import { prisma } from '../../prisma/prisma.js'
 import { redis } from '../lib/redis.js'
 import { createMatchService } from './match.service.js'
 import { closeTournamentService } from './tournament.service.js'

@@ -26,6 +26,8 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^_|^[A-Z_]', argsIgnorePattern: '^_|^[A-Z]' }],
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       'no-empty': ['error', { allowEmptyCatch: true }],
+      'react-hooks/set-state-in-effect':  'warn',
+      'react-hooks/incompatible-library': 'warn',
     },
   },
   // Environnement Node.js pour les fichiers de config

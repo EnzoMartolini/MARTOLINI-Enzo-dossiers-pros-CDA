@@ -12,15 +12,107 @@ export const getMatchByIdService = async (matchId) => {
   const match = await prisma.match.findUnique({
     where: { id: matchId },
     include: {
-      first_roster_rel: { include: { team: { select: { id: true, name: true, tag: true } } } },
-      second_roster_rel: { include: { team: { select: { id: true, name: true, tag: true } } } },
+      first_roster_rel: {
+        include: {
+          team: { select: { id: true, name: true, tag: true } },
+          leagueoflegendroster: {
+            include: {
+              compositionleagueoflegendroster: {
+                include: { profil_player: { include: { user: { select: { id: true, username: true } } } } },
+              },
+            },
+          },
+        },
+      },
+      second_roster_rel: {
+        include: {
+          team: { select: { id: true, name: true, tag: true } },
+          leagueoflegendroster: {
+            include: {
+              compositionleagueoflegendroster: {
+                include: { profil_player: { include: { user: { select: { id: true, username: true } } } } },
+              },
+            },
+          },
+        },
+      },
       winner_match_roster: { include: { team: { select: { id: true, name: true, tag: true } } } },
       tournament: { select: { id: true, seriesFormat: true, status: true } },
-      game: { orderBy: { id: 'asc' } },
+      game: {
+        orderBy: { id: 'asc' },
+        include: {
+          gameleagueoflegend: {
+            include: {
+              pick: { include: { champion: true }, orderBy: { order: 'asc' } },
+              ban:  { include: { champion: true }, orderBy: { order: 'asc' } },
+            },
+          },
+        },
+      },
     },
   })
   if (!match) throw Object.assign(new Error('Match introuvable'), { status: 404 })
   return match
+}
+
+// ── Sauvegarder le draft (picks/bans) d'une game ─────────────────────────────
+
+export const saveDraftService = async ({ matchId, bluePicks, redPicks, blueBans, redBans }) => {
+  const match = await prisma.match.findUnique({
+    where: { id: matchId },
+    include: {
+      game: { include: { gameleagueoflegend: true } },
+      first_roster_rel:  { include: { leagueoflegendroster: true } },
+      second_roster_rel: { include: { leagueoflegendroster: true } },
+    },
+  })
+  if (!match) throw Object.assign(new Error('Match introuvable'), { status: 404 })
+
+  const blueLolRosterId = match.first_roster_rel.leagueoflegendroster?.id
+  const redLolRosterId  = match.second_roster_rel.leagueoflegendroster?.id
+  if (!blueLolRosterId || !redLolRosterId) {
+    throw Object.assign(new Error('Rosters LoL introuvables pour ce match'), { status: 400 })
+  }
+
+  // Réutiliser la game existante sans gagnant, ou en créer une nouvelle
+  let game = match.game.find((g) => g.winner === null) ?? null
+  if (!game) {
+    game = await prisma.game.create({ data: { match_id: matchId, started_at: new Date() } })
+  }
+
+  // Éviter les doublons si déjà soumis
+  if (game.gameleagueoflegend) return { gameId: game.id }
+  await prisma.gameLeagueOfLegend.create({ data: { game_id: game.id } })
+
+  const upsertChamp = (riotId) =>
+    prisma.champion.upsert({
+      where:  { riot_id: riotId },
+      update: {},
+      create: {
+        riot_id: riotId,
+        name:    riotId,
+        img_url: `https://ddragon.leagueoflegends.com/cdn/15.1.1/img/champion/${riotId}.png`,
+      },
+    })
+
+  for (let i = 0; i < (bluePicks ?? []).length; i++) {
+    const c = await upsertChamp(bluePicks[i])
+    await prisma.pick.create({ data: { order: i + 1, champion_id: c.id, roster_id: blueLolRosterId, game_id: game.id } })
+  }
+  for (let i = 0; i < (redPicks ?? []).length; i++) {
+    const c = await upsertChamp(redPicks[i])
+    await prisma.pick.create({ data: { order: i + 1, champion_id: c.id, roster_id: redLolRosterId, game_id: game.id } })
+  }
+  for (let i = 0; i < (blueBans ?? []).filter(Boolean).length; i++) {
+    const c = await upsertChamp(blueBans.filter(Boolean)[i])
+    await prisma.ban.create({ data: { order: i + 1, champion_id: c.id, roster_id: blueLolRosterId, game_id: game.id } })
+  }
+  for (let i = 0; i < (redBans ?? []).filter(Boolean).length; i++) {
+    const c = await upsertChamp(redBans.filter(Boolean)[i])
+    await prisma.ban.create({ data: { order: i + 1, champion_id: c.id, roster_id: redLolRosterId, game_id: game.id } })
+  }
+
+  return { gameId: game.id }
 }
 
 // ── Liste des matchs d'un tournoi ─────────────────────────────────────────────
@@ -38,6 +130,25 @@ export const getMatchesByTournamentIdService = async (tournamentId) => {
       game: { orderBy: { id: 'asc' } },
     },
     orderBy: { id: 'asc' },
+  })
+}
+
+export const getTeamMatchesService = async (teamId) => {
+  return prisma.match.findMany({
+    where: {
+      OR: [
+        { first_roster_rel:  { id_team: teamId } },
+        { second_roster_rel: { id_team: teamId } },
+      ],
+      winner: { not: null },
+    },
+    include: {
+      first_roster_rel:    { include: { team: { select: { id: true, name: true, tag: true } } } },
+      second_roster_rel:   { include: { team: { select: { id: true, name: true, tag: true } } } },
+      winner_match_roster: { include: { team: { select: { id: true, name: true, tag: true } } } },
+      tournament:          { select: { id: true } },
+    },
+    orderBy: { id: 'desc' },
   })
 }
 

@@ -1,6 +1,12 @@
 import { prisma } from '../../prisma/prisma.js'
 
 export const joinRequestService = async ({ teamId, userId }) => {
+  const team = await prisma.team.findUnique({ where: { id: teamId } })
+  if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
+  if (team.owner_id === userId) {
+    throw Object.assign(new Error('Vous êtes le capitaine de cette équipe'), { status: 409 })
+  }
+
   const profil = await prisma.profilPlayerLeagueOfLegend.findUnique({ where: { id_user: userId } })
   if (!profil) {
     throw Object.assign(new Error('Vous devez avoir un profil joueur pour rejoindre une équipe'), { status: 403 })
@@ -70,6 +76,32 @@ export const handleRequestService = async ({ requestId, userId, userRole, status
   }
 
   return updated
+}
+
+export const getNotificationsService = async ({ userId }) => {
+  const invitations = await prisma.teamJoinRequest.findMany({
+    where: { id_user: userId, sent_by: 'TEAM', status: 'PENDING' },
+    include: { team: { select: { id: true, name: true, tag: true } } },
+    orderBy: { created_at: 'desc' },
+  })
+
+  const myTeam = await prisma.team.findFirst({
+    where: { owner_id: userId },
+    select: { id: true, name: true, tag: true },
+  })
+
+  const joinRequests = myTeam
+    ? await prisma.teamJoinRequest.findMany({
+        where: { id_team: myTeam.id, sent_by: 'PLAYER', status: 'PENDING' },
+        include: { user: { select: { id: true, username: true } } },
+        orderBy: { created_at: 'desc' },
+      })
+    : []
+
+  return {
+    invitations: invitations.map((r) => ({ id: r.id, type: 'TEAM_INVITE', team: r.team, created_at: r.created_at })),
+    joinRequests: joinRequests.map((r) => ({ id: r.id, type: 'JOIN_REQUEST', user: r.user, team: myTeam, created_at: r.created_at })),
+  }
 }
 
 export const cancelRequestService = async ({ requestId, userId, userRole }) => {

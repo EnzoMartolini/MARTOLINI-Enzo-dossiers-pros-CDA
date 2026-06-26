@@ -7,42 +7,31 @@ import { Button } from "@/components/ui/button"
 import TournamentDetailDialog from "@/components/TournamentDetailDialog"
 import CreateTournamentDialog from "@/components/CreateTournamentDialog"
 import { formatDate } from "@/utils/format"
+import { tournamentsService } from "@/services/tournaments.service"
+import { useAuth } from "@/contexts/AuthContext"
 
-// ── Données mock (à remplacer par appel API) ──────────────────────────────────
-export const MOCK_TOURNAMENTS = [
-  { id: 1,  nom: "Rift Cup #1",      status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-01-10T18:00", end_time: "2025-01-10T22:00", cashprize: 200,  inscription_price: 0  },
-  { id: 2,  nom: "Winter Clash",     status: "ONGOING",   max_teams: 16, teams: 12, format_serie: "BO1", start_time: "2025-03-15T14:00", end_time: "2025-03-15T20:00", cashprize: null, inscription_price: 0  },
-  { id: 3,  nom: "Hextech Open",     status: "ONGOING",   max_teams: 8,  teams: 6,  format_serie: "BO1", start_time: "2025-03-20T16:00", end_time: "2025-03-20T21:00", cashprize: 500,  inscription_price: 5  },
-  { id: 4,  nom: "Gold Series S1",   status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-02-01T15:00", end_time: "2025-02-01T23:00", cashprize: 1000, inscription_price: 10 },
-  { id: 5,  nom: "Rift Cup #2",      status: "OPEN",      max_teams: 8,  teams: 5,  format_serie: "BO1", start_time: "2025-05-01T18:00", end_time: "2025-05-01T22:00", cashprize: null, inscription_price: 0  },
-  { id: 6,  nom: "Iron Gauntlet",    status: "COMPLETED", max_teams: 4,  teams: 4,  format_serie: "BO1", start_time: "2025-01-25T19:00", end_time: "2025-01-25T21:00", cashprize: null, inscription_price: 0  },
-  { id: 7,  nom: "Challenger Cup",   status: "ONGOING",   max_teams: 16, teams: 10, format_serie: "BO1", start_time: "2025-03-22T13:00", end_time: "2025-03-22T20:00", cashprize: 750,  inscription_price: 0  },
-  { id: 8,  nom: "Diamond Rush",     status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-02-14T17:00", end_time: "2025-02-14T22:00", cashprize: 300,  inscription_price: 0  },
-  { id: 9,  nom: "Platinum Open",    status: "OPEN",      max_teams: 16, teams: 3,  format_serie: "BO1", start_time: "2025-06-01T14:00", end_time: "2025-06-01T21:00", cashprize: 500,  inscription_price: 5  },
-  { id: 10, nom: "Bronze Clash",     status: "COMPLETED", max_teams: 8,  teams: 8,  format_serie: "BO1", start_time: "2025-01-05T18:00", end_time: "2025-01-05T22:00", cashprize: null, inscription_price: 0  },
-  { id: 11, nom: "Silver Series",    status: "ONGOING",   max_teams: 8,  teams: 5,  format_serie: "BO1", start_time: "2025-03-18T15:00", end_time: "2025-03-18T21:00", cashprize: 200,  inscription_price: 0  },
-  { id: 12, nom: "Masters Invit.",   status: "COMPLETED", max_teams: 16, teams: 16, format_serie: "BO1", start_time: "2025-03-01T12:00", end_time: "2025-03-01T22:00", cashprize: 2000, inscription_price: 10 },
-  { id: 13, nom: "Spring Clash",     status: "OPEN",      max_teams: 8,  teams: 7,  format_serie: "BO1", start_time: "2025-07-10T18:00", end_time: "2025-07-10T22:00", cashprize: 300,  inscription_price: 0  },
-  {
-    id: 14,
-    nom: "Summer Cup #1",
-    status: "OPEN",
-    max_teams: 4,
-    teams: 4,
-    format_serie: "BO1",
-    start_time: "2025-07-20T18:00",
-    end_time: "2025-07-20T22:00",
-    cashprize: 200,
-    inscription_price: 0,
-    isOrganizer: true,  // l'utilisateur connecté est l'organisateur
-    registeredTeams: [
-      { name: "Team Phoenix",  tag: "PHX" },
-      { name: "Neon Wolves",   tag: "NWF" },
-      { name: "Iron Vanguard", tag: "IVG" },
-      { name: "Storm Riders",  tag: "STR" },
-    ],
-  },
-]
+const STATUS_MAP = {
+  UPCOMING:  "OPEN",
+  ONGOING:   "ONGOING",
+  FINISHED:  "COMPLETED",
+  CANCELLED: "CANCELLED",
+}
+
+export function adaptTournament(t, currentUserId = null) {
+  return {
+    ...t,
+    nom: `Tournoi #${t.id}`,
+    rawStatus: t.status,
+    status: STATUS_MAP[t.status] ?? t.status,
+    teams: t._count?.tournamentregistration ?? 0,
+    format_serie: t.seriesFormat,
+    start_time: t.start_date,
+    inscription_price: t.participation_price ?? 0,
+    isOrganizer: !!currentUserId && t.user?.id === currentUserId,
+  }
+}
+
+export const MOCK_TOURNAMENTS = []
 
 const PAGE_SIZE = 6
 
@@ -50,6 +39,7 @@ export const STATUS_CONFIG = {
   OPEN:      { label: "Inscriptions ouvertes", variant: "hextech" },
   ONGOING:   { label: "En cours",              variant: "teal"    },
   COMPLETED: { label: "Terminé",               variant: "neutral" },
+  CANCELLED: { label: "Annulé",                variant: "danger"  },
   DRAFT:     { label: "À venir",               variant: "warning" },
 }
 
@@ -136,7 +126,10 @@ function TournamentCard({ tournament, onSelect }) {
 export default function TournamentsPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const [tournaments, setTournaments]       = useState(MOCK_TOURNAMENTS)
+  const { user } = useAuth()
+  const [tournaments, setTournaments]       = useState([])
+  const [loading, setLoading]               = useState(true)
+  const [error, setError]                   = useState(null)
   const [activeFilter, setActiveFilter]     = useState("ALL")
   const [page, setPage]                     = useState(1)
   const [selectedTournament, setSelectedTournament] = useState(null)
@@ -144,20 +137,30 @@ export default function TournamentsPage() {
   const [createOpen, setCreateOpen]         = useState(false)
 
   useEffect(() => {
-    const id  = location.state?.openTournamentId
-    const tab = location.state?.openTab ?? "info"
-    if (id) {
-      const t = tournaments.find((t) => t.id === id)
-      if (t) {
-        setSelectedTournament(t) // eslint-disable-line react-hooks/set-state-in-effect
-        setInitialTab(tab) // eslint-disable-line react-hooks/set-state-in-effect
-      }
-    }
+    tournamentsService.getAll()
+      .then((data) => {
+        const adapted = data.map((t) => adaptTournament(t, user?.id))
+        setTournaments(adapted)
+        const id  = location.state?.openTournamentId
+        const tab = location.state?.openTab ?? "info"
+        if (id) {
+          const t = adapted.find((t) => t.id === id)
+          if (t) { setSelectedTournament(t); setInitialTab(tab) }
+        }
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleTournamentCreated(tournament) {
-    setTournaments((prev) => [tournament, ...prev])
+    setTournaments((prev) => [adaptTournament(tournament), ...prev])
     setPage(1)
+  }
+
+  function handleTournamentStatusChange(tournamentId, newStatus) {
+    setTournaments((prev) => prev.map((t) =>
+      t.id === tournamentId ? { ...t, status: STATUS_MAP[newStatus] ?? newStatus } : t
+    ))
   }
 
   const filtered = activeFilter === "ALL"
@@ -194,10 +197,12 @@ export default function TournamentsPage() {
                 {activeFilter !== "ALL" ? ` · ${STATUS_CONFIG[activeFilter]?.label}` : ""}
               </p>
             </div>
-            <Button size="lg" onClick={() => setCreateOpen(true)} className="shrink-0 flex items-center gap-2">
-              <Plus className="size-4" />
-              Créer un tournoi
-            </Button>
+            {user && (
+              <Button size="lg" onClick={() => setCreateOpen(true)} className="shrink-0 flex items-center gap-2">
+                <Plus className="size-4" />
+                Créer un tournoi
+              </Button>
+            )}
           </div>
         </div>
 
@@ -221,7 +226,15 @@ export default function TournamentsPage() {
         </div>
 
         {/* Grille */}
-        {paginated.length > 0 ? (
+        {loading ? (
+          <div className="flex justify-center py-24">
+            <p className="text-muted-foreground">Chargement…</p>
+          </div>
+        ) : error ? (
+          <div className="flex justify-center py-24">
+            <p className="text-danger">{error}</p>
+          </div>
+        ) : paginated.length > 0 ? (
           <ul role="list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 list-none p-0 m-0">
             {paginated.map((t) => (
               <li key={t.id}>
@@ -287,6 +300,7 @@ export default function TournamentsPage() {
         open={!!selectedTournament}
         onOpenChange={(open) => { if (!open) { setSelectedTournament(null); setInitialTab("info") } }}
         initialTab={initialTab}
+        onStatusChange={handleTournamentStatusChange}
       />
 
       <CreateTournamentDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={handleTournamentCreated} />

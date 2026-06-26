@@ -1,4 +1,4 @@
-import { createProfilPlayerLeagueOfLegendService, getProfilPlayerLeagueOfLegendService, getProfilPlayerLeagueOfLegendServiceById, updateProfilPlayerLeagueOfLegendService, deleteProfilPlayerLeagueOfLegendService } from '../services/profilPlayerLeagueOfLegend.service.js';
+import { createProfilPlayerLeagueOfLegendService, getProfilPlayerLeagueOfLegendService, getProfilPlayerLeagueOfLegendServiceById, updateProfilPlayerLeagueOfLegendService, deleteProfilPlayerLeagueOfLegendService, getMyProfilPlayerService, upsertMyProfilPlayerService } from '../services/profilPlayerLeagueOfLegend.service.js';
 
 export const createProfilPlayerLeagueOfLegend = async (req, res) => {
   try {
@@ -49,11 +49,33 @@ export const deleteProfilPlayerLeagueOfLegend = async (req, res) => {
   }
 }
 
+export const getMyProfilPlayer = async (req, res) => {
+  try {
+    const profil = await getMyProfilPlayerService(req.user.id)
+    res.json(profil ?? null)
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+}
+
+export const upsertMyProfilPlayer = async (req, res) => {
+  try {
+    const { puuid, role, rank } = req.body
+    const profil = await upsertMyProfilPlayerService({ userId: req.user.id, puuid, role, rank })
+    res.json(profil)
+  } catch (err) {
+    res.status(err.status ?? 400).json({ message: err.message })
+  }
+}
+
 export const getProfilPlayer = async (req, res) => {
   try {
+    const { page, limit, ...search } = req.query
     const players = await getProfilPlayerLeagueOfLegendService({
-      search: req.query
-    });
+      search,
+      page:  parseInt(page)  || 1,
+      limit: parseInt(limit) || 50,
+    })
     res.status(200).json(players)
   } catch (error) {
     res.status(error.status ?? 500).json({ message: error.message })

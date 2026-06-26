@@ -8,12 +8,14 @@ import {
   deleteTeam,
   kickMember,
   transferOwner,
+  getTeamMatches,
 } from '../controllers/team.controller.js'
 
 const teamRoutes = Router()
 
 teamRoutes.get('/', getTeams)
 teamRoutes.get('/:id', getTeamById)
+teamRoutes.get('/:id/matches', getTeamMatches)
 
 teamRoutes.post('/', auth, createTeam)
 teamRoutes.patch('/:id', auth, updateTeam)

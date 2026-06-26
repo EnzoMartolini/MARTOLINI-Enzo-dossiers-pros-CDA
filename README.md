@@ -1,5 +1,7 @@
 # RiftArena
 
+![CI](https://github.com/le-plat-jonathan/RiftArena/actions/workflows/ci.yml/badge.svg)
+
 Plateforme web de gestion de tournois League of Legends en élimination directe (BO3) avec simulation de draft via l'API Riot Games, système d'elo, paiement Stripe et espace de découverte de joueurs pour recruteurs.
 
 ---

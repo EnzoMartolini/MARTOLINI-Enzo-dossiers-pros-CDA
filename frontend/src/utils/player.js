@@ -28,7 +28,7 @@ export function rankLabel(player) {
 export function filterPlayers(players, { search = "", roleFilter = null, rankFilter = null, lookingForTeam = false }) {
   const q = search.toLowerCase()
   return players.filter((p) => {
-    if (q && !p.username.toLowerCase().includes(q) && !p.riotName.toLowerCase().includes(q)) return false
+    if (q && !p.username.toLowerCase().includes(q) && !(p.riotName ?? "").toLowerCase().includes(q)) return false
     if (roleFilter && p.role !== roleFilter) return false
     if (rankFilter && p.rank !== rankFilter) return false
     if (lookingForTeam && !p.isLookingForTeam) return false

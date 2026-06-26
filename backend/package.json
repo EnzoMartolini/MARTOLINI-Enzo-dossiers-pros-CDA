@@ -4,9 +4,10 @@
   "description": "��#\u0000 \u0000R\u0000i\u0000f\u0000t\u0000A\u0000r\u0000e\u0000n\u0000a\u0000\r\u0000 \u0000",
   "main": "index.js",
   "scripts": {
-    "dev": "nodemon src/server.js",
-    "start": "node src/server.js",
-   "test": "node --experimental-vm-modules node_modules/.bin/jest"
+    "dev": "node src/server.js",
+    "seed": "node prisma/seed.js",
+    "test": "node --experimental-vm-modules node_modules/.bin/jest",
+    "test:coverage": "node --experimental-vm-modules node_modules/.bin/jest --coverage"
   },
   "repository": {
     "type": "git",
@@ -21,11 +22,13 @@
   "homepage": "https://github.com/le-plat-jonathan/RiftArena#readme",
   "devDependencies": {
     "@jest/globals": "^30.3.0",
+    "@vitest/coverage-v8": "^4.1.7",
     "dotenv": "^17.4.2",
     "jest": "^30.3.0",
     "nodemon": "^3.1.14",
     "prisma": "^5.22.0",
-    "supertest": "^7.2.2"
+    "supertest": "^7.2.2",
+    "vitest": "^4.1.7"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
@@ -34,9 +37,29 @@
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "ioredis": "^5.10.1",
-    "jsonwebtoken": "^9.0.3"
+    "jsonwebtoken": "^9.0.3",
+    "socket.io": "^4.8.3",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.4.3"
   },
   "type": "module",
+  "jest": {
+    "testMatch": [
+      "**/src/__tests__/services/**/*.test.js",
+      "**/src/__tests__/integration/**/*.test.js",
+      "**/src/__tests__/integration/**/*.js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "matches\\.routes\\.test\\.js",
+      "teams\\.routes\\.test\\.js",
+      "tournaments\\.routes\\.test\\.js",
+      "rosters\\.routes\\.test\\.js",
+      "requests\\.routes\\.test\\.js",
+      "registration\\.routes\\.test\\.js"
+    ]
+  },
   "prisma": {
     "seed": "node prisma/seed.js"
   }

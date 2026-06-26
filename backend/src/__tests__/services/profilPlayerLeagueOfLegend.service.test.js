@@ -22,7 +22,6 @@ const fakeProfil = {
   team_id: null,
 }
 
-// Mock fetch globalement pour éviter les vrais appels Riot API
 global.fetch = jest.fn()
 
 beforeEach(() => {
@@ -39,9 +38,6 @@ const {
   deleteProfilPlayerLeagueOfLegendService,
 } = await import('../../services/profilPlayerLeagueOfLegend.service.js')
 
-// ════════════════════════════════════════════════════════
-// createProfilPlayerLeagueOfLegendService
-// ════════════════════════════════════════════════════════
 describe('createProfilPlayerLeagueOfLegendService', () => {
   it('crée un profil via riotId et le retourne', async () => {
     mockPrismaProfilPlayer.findFirst.mockResolvedValue(null)
@@ -72,9 +68,6 @@ describe('createProfilPlayerLeagueOfLegendService', () => {
   })
 })
 
-// ════════════════════════════════════════════════════════
-// getProfilPlayerLeagueOfLegendServiceById
-// ════════════════════════════════════════════════════════
 describe('getProfilPlayerLeagueOfLegendServiceById', () => {
   it('retourne un profil par id', async () => {
     mockPrismaProfilPlayer.findUnique.mockResolvedValue(fakeProfil)
@@ -93,9 +86,6 @@ describe('getProfilPlayerLeagueOfLegendServiceById', () => {
   })
 })
 
-// ════════════════════════════════════════════════════════
-// updateProfilPlayerLeagueOfLegendService
-// ════════════════════════════════════════════════════════
 describe('updateProfilPlayerLeagueOfLegendService', () => {
   it('met à jour le rank', async () => {
     const updated = { ...fakeProfil, rank: 'PLATINUM I' }
@@ -122,9 +112,6 @@ describe('updateProfilPlayerLeagueOfLegendService', () => {
   })
 })
 
-// ════════════════════════════════════════════════════════
-// deleteProfilPlayerLeagueOfLegendService
-// ════════════════════════════════════════════════════════
 describe('deleteProfilPlayerLeagueOfLegendService', () => {
   it('supprime et retourne le profil', async () => {
     mockPrismaProfilPlayer.delete.mockResolvedValue(fakeProfil)

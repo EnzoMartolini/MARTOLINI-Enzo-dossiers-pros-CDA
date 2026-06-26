@@ -140,8 +140,11 @@ describe('GET /api/teams/:id', () => {
 describe('POST /api/teams', () => {
   it('201 — crée l\'équipe (userId=2 en tant qu\'owner)', async () => {
     mockPrismaTeam.findFirst.mockResolvedValue(null)
-    mockPrismaTeam.findUnique.mockResolvedValue(null) // pas encore owner
+    mockPrismaTeam.findUnique
+      .mockResolvedValueOnce(null)       // vérif already owner
+      .mockResolvedValue(fakeTeam)       // getTeamByIdService
     mockPrismaTeam.create.mockResolvedValue(fakeTeam)
+    mockPrismaProfilPlayer.updateMany = jest.fn().mockResolvedValue({ count: 1 })
 
     const res = await request(app)
       .post('/api/teams')

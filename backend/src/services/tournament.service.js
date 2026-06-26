@@ -34,6 +34,23 @@ export const createTournamentService = async ({
   })
 }
 
+// ── Tournois de l'utilisateur ─────────────────────────────────────────────────
+
+export const getMyTournamentsService = async ({ userId }) => {
+  return prisma.tournament.findMany({
+    where: {
+      tournamentregistration: {
+        some: { roster: { team: { owner_id: userId } } },
+      },
+    },
+    include: {
+      user: { select: { id: true, username: true } },
+      _count: { select: { tournamentregistration: true } },
+    },
+    orderBy: { start_date: 'asc' },
+  })
+}
+
 // ── Liste des tournois avec filtres ───────────────────────────────────────────
 
 export const getTournamentsService = async ({ status, format, seriesFormat, participationPrice, cashprize, maxTeams } = {}) => {

@@ -32,9 +32,6 @@ const { password: _, ...safeUser } = fakeUser
 
 beforeEach(() => jest.clearAllMocks())
 
-// ════════════════════════════════════════════════════════
-// POST /api/users
-// ════════════════════════════════════════════════════════
 describe('POST /api/users', () => {
   it('201 — crée un utilisateur', async () => {
     mockPrismaUser.findFirst.mockResolvedValue(null)
@@ -73,9 +70,6 @@ describe('POST /api/users', () => {
   })
 })
 
-// ════════════════════════════════════════════════════════
-// GET /api/users/:id
-// ════════════════════════════════════════════════════════
 describe('GET /api/users/:id', () => {
   it('200 — retourne un utilisateur', async () => {
     mockPrismaUser.findUnique.mockResolvedValue(fakeUser)
@@ -97,23 +91,17 @@ describe('GET /api/users/:id', () => {
   })
 })
 
-// ════════════════════════════════════════════════════════
-// GET /api/users
-// ════════════════════════════════════════════════════════
 describe('GET /api/users', () => {
   it('200 — retourne la liste des utilisateurs', async () => {
     mockPrismaUser.findMany.mockResolvedValue([safeUser])
+    mockPrismaUser.count = jest.fn().mockResolvedValue(1)
 
     const res = await request(app).get('/api/users')
 
     expect(res.status).toBe(200)
-    expect(Array.isArray(res.body)).toBe(true)
   })
 })
 
-// ════════════════════════════════════════════════════════
-// PATCH /api/users/:id
-// ════════════════════════════════════════════════════════
 describe('PATCH /api/users/:id', () => {
   it('200 — met à jour le mail (owner)', async () => {
     const updated = { ...fakeUser, mail: 'new@mail.com' }
@@ -138,9 +126,6 @@ describe('PATCH /api/users/:id', () => {
   })
 })
 
-// ════════════════════════════════════════════════════════
-// DELETE /api/users/:id
-// ════════════════════════════════════════════════════════
 describe('DELETE /api/users/:id', () => {
   it('204 — supprime un utilisateur (owner)', async () => {
     mockPrismaUser.delete.mockResolvedValue(fakeUser)

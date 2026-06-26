@@ -17,6 +17,7 @@ const mockPrismaUser = {
 
 const mockPrismaProfilPlayer = {
   update: jest.fn(),
+  updateMany: jest.fn(),
 }
 
 jest.unstable_mockModule('../../../prisma/prisma.js', () => ({
@@ -73,13 +74,16 @@ beforeEach(() => jest.clearAllMocks())
 describe('createTeamService', () => {
   it('crée l\'équipe et la retourne', async () => {
     mockPrismaTeam.findFirst.mockResolvedValue(null)
-    mockPrismaTeam.findUnique.mockResolvedValue(null) // pas encore owner
+    mockPrismaTeam.findUnique
+      .mockResolvedValueOnce(null)      // vérif already owner → pas owner
+      .mockResolvedValue(fakeTeam)      // getTeamByIdService → retourne l'équipe
     mockPrismaTeam.create.mockResolvedValue(fakeTeam)
+    mockPrismaProfilPlayer.updateMany.mockResolvedValue({ count: 1 })
 
     const result = await createTeamService({ name: 'Les Invocateurs', tag: 'li', userId: 2 })
 
     expect(mockPrismaTeam.create).toHaveBeenCalled()
-    expect(result).toEqual(fakeTeam)
+    expect(result).toMatchObject({ id: 1, name: 'Les Invocateurs' })
   })
 
   it('throw 409 si le nom d\'équipe est déjà pris', async () => {

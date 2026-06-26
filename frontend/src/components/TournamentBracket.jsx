@@ -3,7 +3,7 @@ import { matchTop, buildConnectorPaths, MW, MH, BASE_SLOT, CG } from "@/utils/br
 const LAUNCH_H = 26
 
 // ── MatchCard ─────────────────────────────────────────────────────────────────
-function MatchCard({ match, round, index, onSelect, isOrganizer, onLaunch }) {
+function MatchCard({ match, round, index, onSelect, isOrganizer, onLaunch, userTeamId }) {
   const t1Won       = match.winner === "team1"
   const t2Won       = match.winner === "team2"
   const top         = matchTop(round, index)
@@ -11,6 +11,8 @@ function MatchCard({ match, round, index, onSelect, isOrganizer, onLaunch }) {
   const isScheduled = !match.completed && !match.started && !isPending
   const isOngoing   = match.started && !match.completed
   const showLaunch  = isScheduled && isOrganizer
+  const showJoin    = !isPending && !match.completed && !isOrganizer && !!userTeamId &&
+                      (match.team1?.id === userTeamId || match.team2?.id === userTeamId)
 
   return (
     <div
@@ -23,7 +25,7 @@ function MatchCard({ match, round, index, onSelect, isOrganizer, onLaunch }) {
         onClick={() => !isPending && onSelect(match)}
         className={[
           "flex flex-col overflow-hidden border transition-colors select-none",
-          showLaunch ? "rounded-t-lg" : "rounded-lg",
+          (showLaunch || showJoin) ? "rounded-t-lg" : "rounded-lg",
           isPending   ? "border-border opacity-40 cursor-default"
             : isOngoing ? "border-hextech/60 cursor-pointer hover:border-hextech"
             : "border-border cursor-pointer hover:border-gold/60",
@@ -65,8 +67,19 @@ function MatchCard({ match, round, index, onSelect, isOrganizer, onLaunch }) {
         </button>
       )}
 
+      {/* Bouton "Rejoindre la draft" — capitaine de l'une des deux équipes */}
+      {showJoin && (
+        <button
+          style={{ height: LAUNCH_H }}
+          onClick={(e) => { e.stopPropagation(); onLaunch(match) }}
+          className="w-full flex items-center justify-center gap-1.5 rounded-b-lg border border-t-0 border-hextech/40 bg-hextech/10 hover:bg-hextech/25 text-hextech text-[11px] font-semibold transition-colors"
+        >
+          <span>⚔</span> Rejoindre la draft
+        </button>
+      )}
+
       {/* Badge "En cours" */}
-      {isOngoing && (
+      {isOngoing && !showJoin && (
         <div className="flex justify-center mt-1">
           <span className="text-[10px] text-hextech font-semibold tracking-wide animate-pulse">
             ● En cours
@@ -78,7 +91,7 @@ function MatchCard({ match, round, index, onSelect, isOrganizer, onLaunch }) {
 }
 
 // ── TournamentBracket ─────────────────────────────────────────────────────────
-export default function TournamentBracket({ bracket, onMatchSelect, isOrganizer = false, onMatchLaunch }) {
+export default function TournamentBracket({ bracket, onMatchSelect, isOrganizer = false, onMatchLaunch, userTeamId }) {
 
   if (!bracket || !bracket.rounds?.length) {
     return (
@@ -95,6 +108,15 @@ export default function TournamentBracket({ bracket, onMatchSelect, isOrganizer 
   const containerH    = BASE_SLOT * numR1Matches
   const connectorPath = buildConnectorPaths(numRounds, numR1Matches)
 
+  const roundLabel = (r) => {
+    const n = r.matches.length
+    if (n === 1) return "Finale"
+    if (n === 2) return "Demi-finales"
+    if (n === 4) return "Quarts de finale"
+    if (n === 8) return "Huitièmes"
+    return `Round ${r.round}`
+  }
+
   return (
     <>
       <div className="overflow-x-auto pb-2">
@@ -102,11 +124,11 @@ export default function TournamentBracket({ bracket, onMatchSelect, isOrganizer 
         <div className="flex mb-3" style={{ width: svgW }}>
           {rounds.map((r, i) => (
             <div
-              key={r.id}
+              key={r.round ?? i}
               className="text-xs font-medium text-text-dim uppercase tracking-wide text-center shrink-0"
               style={{ width: MW, marginLeft: i > 0 ? CG : 0 }}
             >
-              {r.name}
+              {roundLabel(r)}
             </div>
           ))}
         </div>
@@ -130,7 +152,7 @@ export default function TournamentBracket({ bracket, onMatchSelect, isOrganizer 
 
           {rounds.map((round, rIdx) => (
             <div
-              key={round.id}
+              key={round.round ?? rIdx}
               style={{ position: "absolute", left: rIdx * (MW + CG), top: 0, width: MW, height: containerH }}
             >
               {round.matches.map((match, mIdx) => (
@@ -142,6 +164,7 @@ export default function TournamentBracket({ bracket, onMatchSelect, isOrganizer 
                   onSelect={onMatchSelect}
                   isOrganizer={isOrganizer}
                   onLaunch={onMatchLaunch}
+                  userTeamId={userTeamId}
                 />
               ))}
             </div>

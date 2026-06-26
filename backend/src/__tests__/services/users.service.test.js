@@ -36,9 +36,6 @@ const { password: _, ...safeUser } = fakeUser
 
 beforeEach(() => jest.clearAllMocks())
 
-// ════════════════════════════════════════════════════════
-// createUserService
-// ════════════════════════════════════════════════════════
 describe('createUserService', () => {
   it('crée un utilisateur et retourne sans le password', async () => {
     mockPrismaUser.findFirst.mockResolvedValue(null)
@@ -63,9 +60,6 @@ describe('createUserService', () => {
   })
 })
 
-// ════════════════════════════════════════════════════════
-// getUserByIdService
-// ════════════════════════════════════════════════════════
 describe('getUserByIdService', () => {
   it('retourne un utilisateur sans password', async () => {
     mockPrismaUser.findUnique.mockResolvedValue(fakeUser)
@@ -87,9 +81,6 @@ describe('getUserByIdService', () => {
   })
 })
 
-// ════════════════════════════════════════════════════════
-// updateUserService
-// ════════════════════════════════════════════════════════
 describe('updateUserService', () => {
   it('met à jour le mail (owner)', async () => {
     const updated = { ...fakeUser, mail: 'new@mail.com' }
@@ -122,9 +113,6 @@ describe('updateUserService', () => {
   })
 })
 
-// ════════════════════════════════════════════════════════
-// deleteUserService
-// ════════════════════════════════════════════════════════
 describe('deleteUserService', () => {
   it('supprime et retourne le user sans password', async () => {
     mockPrismaUser.delete.mockResolvedValue(fakeUser)

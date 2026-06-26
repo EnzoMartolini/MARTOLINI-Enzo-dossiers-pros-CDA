@@ -6,11 +6,13 @@ import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/contexts/AuthContext"
+import { tournamentsService } from "@/services/tournaments.service"
 
 const schema = z
   .object({
     nom: z.string().min(3, "Minimum 3 caractères"),
-    format_bracket: z.enum(["SINGLE_ELIMINATION", "DOUBLE_ELIMINATION", "ROUND_ROBIN"], {
+    format_bracket: z.enum(["SINGLE_ELIMINATION", "DOUBLE_ELIMINATION"], {
       error: "Format de bracket requis",
     }),
     max_teams: z.coerce
@@ -35,8 +37,6 @@ const schema = z
     message: "Doit être après la date de début (RG-029)",
     path: ["end_time"],
   })
-
-let _nextTournamentId = 10000
 
 function FieldError({ message }) {
   if (!message) return null
@@ -73,10 +73,12 @@ function Select({ className, children, ...props }) {
 }
 
 export default function CreateTournamentDialog({ open, onOpenChange, onCreated }) {
+  const { authFetch } = useAuth()
   const {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
@@ -86,26 +88,23 @@ export default function CreateTournamentDialog({ open, onOpenChange, onCreated }
     },
   })
 
-  function onSubmit(data) {
-    const tournament = {
-      id:                ++_nextTournamentId,
-      nom:               data.nom,
-      status:            "DRAFT",
-      max_teams:         Number(data.max_teams),
-      teams:             0,
-      format_serie:      data.format_serie,
-      format_bracket:    data.format_bracket,
-      start_time:        data.start_time,
-      end_time:          data.end_time,
-      cashprize:         data.cashprize ?? null,
-      inscription_price: data.inscription_price ?? 0,
-      isOrganizer:       true,
-      registeredTeams:   [],
+  async function onSubmit(data) {
+    try {
+      const tournament = await tournamentsService.create(authFetch, {
+        format:             data.format_bracket,
+        seriesFormat:       data.format_serie,
+        maxTeams:           Number(data.max_teams),
+        startDate:          new Date(data.start_time).toISOString(),
+        endTime:            new Date(data.end_time).toISOString(),
+        cashprize:          data.cashprize ?? undefined,
+        participationPrice: data.inscription_price ?? undefined,
+      })
+      onCreated?.(tournament)
+      reset()
+      onOpenChange(false)
+    } catch (err) {
+      setError("root", { message: err.message })
     }
-    // TODO: POST /api/tournaments
-    onCreated?.(tournament)
-    reset()
-    onOpenChange(false)
   }
 
   return (
@@ -219,6 +218,10 @@ export default function CreateTournamentDialog({ open, onOpenChange, onCreated }
                   <FieldError message={errors.inscription_price?.message} />
                 </div>
               </div>
+
+              {errors.root && (
+                <p className="text-danger text-sm text-center">{errors.root.message}</p>
+              )}
 
               {/* Actions */}
               <div className="flex justify-end gap-3 pt-2 border-t border-border mt-2">

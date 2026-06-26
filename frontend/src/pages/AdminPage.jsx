@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   LayoutDashboard, Users, Users2, Trophy, LogOut,
@@ -14,10 +14,12 @@ import { Input } from "@/components/ui/input"
 import CreateTournamentDialog from "@/components/CreateTournamentDialog"
 import TournamentDetailDialog from "@/components/TournamentDetailDialog"
 import {
-  ADMIN_STATS, MOCK_ALL_USERS, MOCK_ALL_TEAMS,
-  MOCK_PENDING_REGISTRATIONS, ACTIVITY_LOG,
+  ADMIN_STATS, MOCK_PENDING_REGISTRATIONS, ACTIVITY_LOG,
 } from "@/data/mockAdmin"
-import { MOCK_TOURNAMENTS, STATUS_CONFIG } from "@/pages/TournamentsPage"
+import { STATUS_CONFIG, adaptTournament } from "@/pages/TournamentsPage"
+import { tournamentsService } from "@/services/tournaments.service"
+import { teamsService } from "@/services/teams.service"
+import { apiFetch } from "@/services/api"
 import { useAuth } from "@/contexts/AuthContext"
 import { formatDate, formatDateTime } from "@/utils/format"
 
@@ -150,17 +152,36 @@ function DashboardTab() {
   )
 }
 
+function adaptUser(u) {
+  return {
+    ...u,
+    email: u.mail ?? "",
+    riotName: "",
+    status: "active",
+    team: null,
+    createdAt: u.created_at,
+    role: u.role === "ADMIN" ? "admin" : "user",
+  }
+}
+
 // ── Tab : Utilisateurs ────────────────────────────────────────────────────────
 function UsersTab() {
-  const [users, setUsers]       = useState(MOCK_ALL_USERS)
+  const [users, setUsers]       = useState([])
+  const [_loading, setLoading]  = useState(true)
   const [search, setSearch]     = useState("")
   const [filter, setFilter]     = useState("ALL")
   const [confirmBan, setConfirmBan] = useState(null)
 
+  useEffect(() => {
+    apiFetch("/api/users?limit=100")
+      .then((data) => setUsers((data.users ?? data).map(adaptUser)))
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
+
   const filtered = users.filter((u) => {
     const matchSearch = u.username.toLowerCase().includes(search.toLowerCase())
       || u.email.toLowerCase().includes(search.toLowerCase())
-      || u.riotName.toLowerCase().includes(search.toLowerCase())
     const matchFilter = filter === "ALL" || u.status === filter || (filter === "admin" && u.role === "admin")
     return matchSearch && matchFilter
   })
@@ -257,7 +278,7 @@ function UsersTab() {
                       <span className="text-[10px] font-bold text-warning border border-warning/30 bg-warning/10 px-1.5 py-0.5 rounded">BANNI</span>
                     )}
                   </div>
-                  <p className="text-xs text-text-dim truncate">{user.email} · {user.riotName}</p>
+                  <p className="text-xs text-text-dim truncate">{user.email}</p>
                 </div>
 
                 {/* Équipe */}
@@ -308,14 +329,22 @@ function UsersTab() {
 
 // ── Tab : Équipes ─────────────────────────────────────────────────────────────
 function TeamsTab() {
-  const [teams, setTeams]           = useState(MOCK_ALL_TEAMS)
-  const [search, setSearch]         = useState("")
+  const [teams, setTeams]             = useState([])
+  const [_loading, setLoading]        = useState(true)
+  const [search, setSearch]           = useState("")
   const [dissolveTarget, setDissolveTarget] = useState(null)
+
+  useEffect(() => {
+    teamsService.getAll()
+      .then((data) => setTeams(data.map((t) => ({ ...t, captain: t.owner?.username ?? "—", tournamentsPlayed: 0 }))))
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
 
   const filtered = teams.filter((t) =>
     t.name.toLowerCase().includes(search.toLowerCase()) ||
     t.tag.toLowerCase().includes(search.toLowerCase()) ||
-    t.captain.toLowerCase().includes(search.toLowerCase())
+    (t.captain ?? "").toLowerCase().includes(search.toLowerCase())
   )
 
   function handleDissolve(id) {
@@ -390,8 +419,16 @@ function TeamsTab() {
 
 // ── Tab : Tournois ────────────────────────────────────────────────────────────
 function TournamentsTab() {
-  const [tournaments, setTournaments]   = useState(MOCK_TOURNAMENTS)
+  const [tournaments, setTournaments]   = useState([])
+  const [_loading, setLoading]          = useState(true)
   const [pendingRegs, setPendingRegs]   = useState(MOCK_PENDING_REGISTRATIONS)
+
+  useEffect(() => {
+    tournamentsService.getAll({ limit: 100 })
+      .then((data) => setTournaments(data.map(adaptTournament)))
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
   const [createOpen, setCreateOpen]     = useState(false)
   const [selectedTournament, setSelectedTournament] = useState(null)
   const [search, setSearch]             = useState("")

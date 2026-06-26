@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react"
+import { useState, useEffect, useMemo } from "react"
+import { useNavigate } from "react-router-dom"
 import { Search, Plus, Crown, Users } from "lucide-react"
 import Navbar from "@/components/Navbar"
 import { Button } from "@/components/ui/button"
@@ -6,9 +7,12 @@ import { Input } from "@/components/ui/input"
 import RoleIcon from "@/components/ui/RoleIcon"
 import CreateTeamDialog from "@/components/CreateTeamDialog"
 import ApplyToTeamDialog from "@/components/ApplyToTeamDialog"
-import { MOCK_TEAMS, ROLES } from "@/data/mockTeams"
-import { MOCK_MY_REQUESTS } from "@/data/mockProfile"
 import { useAuth } from "@/contexts/AuthContext"
+import { teamsService } from "@/services/teams.service"
+
+const ROLES = ["Top", "Jungle", "Mid", "ADC", "Support"]
+
+const ROLE_API_MAP = { TOP: "Top", JUNGLE: "Jungle", MID: "Mid", ADC: "ADC", SUPPORT: "Support" }
 
 const ROLE_COLORS = {
   Top:     "text-warning  bg-warning/10  border-warning/30",
@@ -18,24 +22,35 @@ const ROLE_COLORS = {
   Support: "text-gold     bg-gold/10     border-gold/30",
 }
 
+function adaptTeam(team) {
+  const filledRoles = team.members?.map((m) => ROLE_API_MAP[m.role] ?? m.role) ?? []
+  const lookingFor = ROLES.filter((r) => !filledRoles.includes(r))
+  return {
+    ...team,
+    captain: team.owner?.username ?? "—",
+    members: team.members?.map((m) => ({ ...m, role: ROLE_API_MAP[m.role] ?? m.role })) ?? [],
+    lookingFor,
+    isLookingForPlayers: (team.memberCount ?? 0) < 5,
+  }
+}
+
 // ── TeamCard ─────────────────────────────────────────────────────────────────
 function TeamCard({ team, onApply }) {
-  const allRoles = ROLES
+  const navigate = useNavigate()
 
   function handleKeyDown(e) {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onApply(team) }
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`/equipes/${team.id}`) }
   }
 
   return (
     <article
-      onClick={() => onApply(team)}
+      onClick={() => navigate(`/equipes/${team.id}`)}
       onKeyDown={handleKeyDown}
       tabIndex={0}
       role="button"
       aria-label={`Voir l'équipe ${team.name} [${team.tag}]`}
       className="bg-card border border-border rounded-xl p-5 flex flex-col gap-4 hover:border-gold/40 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
     >
-      {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-white font-bold text-base">
@@ -49,9 +64,8 @@ function TeamCard({ team, onApply }) {
         <span className="text-xs text-text-dim shrink-0">{team.memberCount}/5</span>
       </div>
 
-      {/* Roster — rôles remplis vs manquants */}
       <div className="flex gap-1.5 flex-wrap">
-        {allRoles.map((role) => {
+        {ROLES.map((role) => {
           const filled = team.members.find((m) => m.role === role)
           return (
             <span
@@ -70,11 +84,10 @@ function TeamCard({ team, onApply }) {
         })}
       </div>
 
-      {/* Recherche */}
       <div className="flex flex-col gap-1.5">
         <p className="text-xs text-text-dim uppercase tracking-wide">Recherche</p>
         <div className="flex gap-1.5 flex-wrap">
-          {team.lookingFor.map((role) => (
+          {team.lookingFor.length > 0 ? team.lookingFor.map((role) => (
             <span
               key={role}
               className={["flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold border", ROLE_COLORS[role]].join(" ")}
@@ -82,13 +95,20 @@ function TeamCard({ team, onApply }) {
               <RoleIcon role={role} className="w-3 h-3" />
               {role}
             </span>
-          ))}
+          )) : (
+            <span className="text-xs text-text-dim">Équipe complète</span>
+          )}
         </div>
       </div>
 
-      {/* Action */}
-      <div className="pt-2 border-t border-border mt-auto">
-        <span className="text-xs text-gold" aria-hidden="true">Postuler →</span>
+      <div className="pt-2 border-t border-border mt-auto flex items-center justify-between">
+        <span className="text-xs text-gold" aria-hidden="true">Voir l'équipe →</span>
+        <button
+          onClick={(e) => { e.stopPropagation(); onApply(team) }}
+          className="text-xs text-text-dim hover:text-white border border-border hover:border-text-dim px-2.5 py-1 rounded transition-colors"
+        >
+          Postuler
+        </button>
       </div>
     </article>
   )
@@ -96,42 +116,53 @@ function TeamCard({ team, onApply }) {
 
 // ── TeamsPage ─────────────────────────────────────────────────────────────────
 export default function TeamsPage() {
-  const { user: _user } = useAuth()
-  const [teams, setTeams]             = useState(MOCK_TEAMS)
+  const { user, authFetch } = useAuth()
+  const [teams, setTeams]             = useState([])
+  const [loading, setLoading]         = useState(true)
+  const [error, setError]             = useState(null)
   const [createOpen, setCreateOpen]   = useState(false)
   const [applyTarget, setApplyTarget] = useState(null)
   const [search, setSearch]           = useState("")
   const [roleFilter, setRoleFilter]   = useState("ALL")
+  const [hasPendingRequest, setHasPendingRequest] = useState(false)
 
-  // RG-012 : une demande PENDING à la fois (mock)
-  const hasPendingRequest = MOCK_MY_REQUESTS.some((r) => r.status === "PENDING")
+  useEffect(() => {
+    teamsService.getAll()
+      .then((data) => setTeams(data.map(adaptTeam)))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  }, [])
 
   function handleTeamCreated(team) {
-    setTeams((prev) => [team, ...prev])
+    setTeams((prev) => [adaptTeam(team), ...prev])
   }
 
-  // Seules les équipes qui cherchent activement des joueurs apparaissent
+  async function handleApply(team) {
+    try {
+      await teamsService.joinRequest(authFetch, team.id)
+      setHasPendingRequest(true)
+      setApplyTarget(null)
+    } catch (err) {
+      alert(err.message)
+    }
+  }
+
   const filtered = useMemo(() => {
     return teams.filter((team) => {
       if (!team.isLookingForPlayers) return false
+      if (team.owner?.id === user?.id) return false  // cacher sa propre équipe
       const matchSearch = team.name.toLowerCase().includes(search.toLowerCase()) ||
                           team.tag.toLowerCase().includes(search.toLowerCase())
       const matchRole   = roleFilter === "ALL" || team.lookingFor.includes(roleFilter)
       return matchSearch && matchRole
     })
-  }, [teams, search, roleFilter])
-
-  function handleCreateClick() {
-    // TODO: conditionner sur `user` quand le back est prêt
-    setCreateOpen(true)
-  }
+  }, [teams, search, roleFilter, user])
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10">
-        {/* Header */}
         <div className="flex items-start justify-between mb-8 gap-4">
           <div>
             <h1 className="text-3xl font-bold text-white mb-1">Équipes</h1>
@@ -139,13 +170,14 @@ export default function TeamsPage() {
               Trouve une équipe ou crée la tienne pour participer aux tournois.
             </p>
           </div>
-          <Button size="lg" onClick={handleCreateClick} className="shrink-0 flex items-center gap-2">
-            <Plus className="size-4" />
-            Créer une équipe
-          </Button>
+          {user && (
+            <Button size="lg" onClick={() => setCreateOpen(true)} className="shrink-0 flex items-center gap-2">
+              <Plus className="size-4" />
+              Créer une équipe
+            </Button>
+          )}
         </div>
 
-        {/* Barre de recherche + filtres rôle */}
         <div className="flex flex-col sm:flex-row gap-3 mb-8">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-text-dim pointer-events-none" />
@@ -181,24 +213,35 @@ export default function TeamsPage() {
           </div>
         </div>
 
-        {/* Résultats */}
-        <p className="text-sm text-muted-foreground mb-4">
-          {filtered.length} équipe{filtered.length > 1 ? "s" : ""} recherche{filtered.length > 1 ? "nt" : ""} des joueurs
-        </p>
-
-        {filtered.length > 0 ? (
-          <ul role="list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 list-none p-0 m-0">
-            {filtered.map((team) => (
-              <li key={team.id}>
-                <TeamCard team={team} onApply={setApplyTarget} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <Users className="size-12 text-text-dim mb-4" />
-            <p className="text-muted-foreground">Aucune équipe ne correspond à ta recherche.</p>
+        {loading ? (
+          <div className="flex justify-center py-24">
+            <p className="text-muted-foreground">Chargement…</p>
           </div>
+        ) : error ? (
+          <div className="flex justify-center py-24">
+            <p className="text-danger">{error}</p>
+          </div>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground mb-4">
+              {filtered.length} équipe{filtered.length > 1 ? "s" : ""} recherche{filtered.length > 1 ? "nt" : ""} des joueurs
+            </p>
+
+            {filtered.length > 0 ? (
+              <ul role="list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 list-none p-0 m-0">
+                {filtered.map((team) => (
+                  <li key={team.id}>
+                    <TeamCard team={team} onApply={setApplyTarget} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-24 text-center">
+                <Users className="size-12 text-text-dim mb-4" />
+                <p className="text-muted-foreground">Aucune équipe ne correspond à ta recherche.</p>
+              </div>
+            )}
+          </>
         )}
       </main>
 
@@ -209,10 +252,7 @@ export default function TeamsPage() {
         open={!!applyTarget}
         onOpenChange={(o) => { if (!o) setApplyTarget(null) }}
         hasPendingRequest={hasPendingRequest}
-        onApply={(data) => {
-          // TODO: POST /api/teams/:id/requests
-          console.log("Demande envoyée :", data)
-        }}
+        onApply={() => handleApply(applyTarget)}
       />
     </div>
   )

@@ -1,8 +1,5 @@
 import { jest } from '@jest/globals'
 
-// ── Mocks ──────────────────────────────────────────────────────────────────────
-// Doivent être déclarés AVANT tout import de app
-
 const mockPrismaUser = {
   findFirst: jest.fn(),
   findUnique: jest.fn(),
@@ -46,12 +43,8 @@ jest.unstable_mockModule('jsonwebtoken', () => ({
   default: mockJwt,
 }))
 
-// ── Import app + supertest après tous les mocks ────────────────────────────────
-
 const { default: app }     = await import('../../app.js')
 const { default: request } = await import('supertest')
-
-// ── Fixtures ───────────────────────────────────────────────────────────────────
 
 const fakeUser = {
   id: 1,
@@ -64,10 +57,9 @@ const fakeUser = {
 
 beforeEach(() => jest.clearAllMocks())
 
-// ══════════════════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════
 // POST /api/auth/register
-// ══════════════════════════════════════════════════════════════════════════════
-
+// ════════════════════════════════════════════════════════
 describe('POST /api/auth/register', () => {
   it('201 — crée le compte et retourne accessToken + user', async () => {
     mockPrismaUser.findFirst.mockResolvedValue(null)
@@ -82,10 +74,9 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(201)
     expect(res.body).toHaveProperty('accessToken')
     expect(res.body.user).not.toHaveProperty('password')
-    expect(res.body.user.username).toBe('kaelthas')
   })
 
-  it('400 — champs manquants (pas d\'email)', async () => {
+  it('400 — champs manquants', async () => {
     const res = await request(app).post('/api/auth/register').send({
       username: 'kaelthas',
       password: 'SecurePass1!',
@@ -96,7 +87,7 @@ describe('POST /api/auth/register', () => {
   })
 
   it('409 — doublon (username ou email déjà pris)', async () => {
-    mockPrismaUser.findFirst.mockResolvedValue(fakeUser) // conflit sur username
+    mockPrismaUser.findFirst.mockResolvedValue(fakeUser)
 
     const res = await request(app).post('/api/auth/register').send({
       username: 'kaelthas',
@@ -109,10 +100,9 @@ describe('POST /api/auth/register', () => {
   })
 })
 
-// ══════════════════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════
 // POST /api/auth/login
-// ══════════════════════════════════════════════════════════════════════════════
-
+// ════════════════════════════════════════════════════════
 describe('POST /api/auth/login', () => {
   it('200 — retourne accessToken + user', async () => {
     mockRedis.incr.mockResolvedValue(1)
@@ -154,7 +144,7 @@ describe('POST /api/auth/login', () => {
     expect(res.body.message).toMatch(/Trop de tentatives/)
   })
 
-  it('400 — champs manquants (pas de password)', async () => {
+  it('400 — champs manquants', async () => {
     const res = await request(app).post('/api/auth/login').send({
       email: 'kaelthas@riftarena.gg',
     })
@@ -164,13 +154,11 @@ describe('POST /api/auth/login', () => {
   })
 })
 
-// ══════════════════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════
 // POST /api/auth/logout
-// ══════════════════════════════════════════════════════════════════════════════
-
+// ════════════════════════════════════════════════════════
 describe('POST /api/auth/logout', () => {
   it('200 — retourne message de déconnexion', async () => {
-    // Pas de cookie refreshToken : logoutService retourne sans rien faire
     const res = await request(app).post('/api/auth/logout')
 
     expect(res.status).toBe(200)

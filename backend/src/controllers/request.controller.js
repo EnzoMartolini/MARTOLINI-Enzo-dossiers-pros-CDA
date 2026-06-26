@@ -3,6 +3,7 @@ import {
     invitePlayerService,
     handleRequestService,
     cancelRequestService,
+    getNotificationsService,
   } from '../services/request.service.js'
   
   export const joinRequest = async (req, res) => {
@@ -51,6 +52,15 @@ import {
     }
   }
   
+  export const getNotifications = async (req, res) => {
+    try {
+      const data = await getNotificationsService({ userId: req.user.id })
+      res.json(data)
+    } catch (err) {
+      res.status(err.status ?? 500).json({ message: err.message })
+    }
+  }
+
   export const cancelRequest = async (req, res) => {
     try {
       await cancelRequestService({
