@@ -1,5 +1,4 @@
 import { Router } from 'express'
-import { requireAuth } from '../middlewares/requireAuth.js'
 import {
   createRoster,
   getRostersByTeamId,

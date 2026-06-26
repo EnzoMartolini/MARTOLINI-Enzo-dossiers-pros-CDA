@@ -27,7 +27,7 @@ export const getRegistrationService = async ({ tournamentId, userId }) => {
   return registration
 }
 
-export const registerRosterService = async ({ tournamentId, rosterId, userId }) => {
+export const registerRosterService = async ({ tournamentId, rosterId, userId, userRole }) => {
   const tournament = await prisma.tournament.findUnique({
     where: { id: tournamentId },
     include: { _count: { select: { tournamentregistration: true } } },
@@ -48,7 +48,7 @@ export const registerRosterService = async ({ tournamentId, rosterId, userId }) 
     },
   })
   if (!roster) throw Object.assign(new Error('Roster introuvable'), { status: 404 })
-  if (roster.team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (userRole !== 'ADMIN' && roster.team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
   const playerCount = roster.leagueoflegendroster?.compositionleagueoflegendroster?.length ?? 0
   if (playerCount !== 5) {
@@ -65,7 +65,7 @@ export const registerRosterService = async ({ tournamentId, rosterId, userId }) 
   })
 }
 
-export const updateRegistrationService = async ({ tournamentId, rosterId, userId }) => {
+export const updateRegistrationService = async ({ tournamentId, rosterId, userId, userRole }) => {
   const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId } })
   if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
   if (tournament.status !== 'UPCOMING') {
@@ -88,7 +88,7 @@ export const updateRegistrationService = async ({ tournamentId, rosterId, userId
     },
   })
   if (!newRoster) throw Object.assign(new Error('Roster introuvable'), { status: 404 })
-  if (newRoster.team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (userRole !== 'ADMIN' && newRoster.team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
   const playerCount = newRoster.leagueoflegendroster?.compositionleagueoflegendroster?.length ?? 0
   if (playerCount !== 5) {

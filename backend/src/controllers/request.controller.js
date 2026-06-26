@@ -25,6 +25,7 @@ import {
         teamId: parseInt(req.params.id),
         targetUsername,
         ownerId: req.user.id,
+        ownerRole: req.user.role,
       })
       res.status(201).json(request)
     } catch (err) {
@@ -40,7 +41,8 @@ import {
       }
       const request = await handleRequestService({
         requestId: parseInt(req.params.requestId),
-        userId: req.user.id, // plus de teamId
+        userId: req.user.id,
+        userRole: req.user.role,
         status,
       })
       res.status(200).json(request)
@@ -54,6 +56,7 @@ import {
       await cancelRequestService({
         requestId: parseInt(req.params.requestId),
         userId: req.user.id,
+        userRole: req.user.role,
       })
       res.status(204).send()
     } catch (err) {

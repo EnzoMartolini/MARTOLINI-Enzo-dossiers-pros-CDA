@@ -21,10 +21,10 @@ export const joinRequestService = async ({ teamId, userId }) => {
   })
 }
 
-export const invitePlayerService = async ({ teamId, targetUsername, ownerId }) => {
+export const invitePlayerService = async ({ teamId, targetUsername, ownerId, ownerRole }) => {
   const team = await prisma.team.findUnique({ where: { id: teamId } })
   if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
-  if (team.owner_id !== ownerId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (ownerRole !== 'ADMIN' && team.owner_id !== ownerId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
   const target = await prisma.user.findUnique({ where: { username: targetUsername } })
   if (!target) throw Object.assign(new Error('Joueur introuvable'), { status: 404 })
@@ -41,7 +41,7 @@ export const invitePlayerService = async ({ teamId, targetUsername, ownerId }) =
   })
 }
 
-export const handleRequestService = async ({ requestId, userId, status }) => {
+export const handleRequestService = async ({ requestId, userId, userRole, status }) => {
   const request = await prisma.teamJoinRequest.findUnique({ where: { id: requestId } })
   if (!request) throw Object.assign(new Error('Demande introuvable'), { status: 404 })
   if (request.status !== 'PENDING') {
@@ -51,10 +51,10 @@ export const handleRequestService = async ({ requestId, userId, status }) => {
   if (request.sent_by === 'PLAYER') {
     // Demande du joueur → c'est l'owner qui répond
     const team = await prisma.team.findUnique({ where: { id: request.id_team } })
-    if (team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+    if (userRole !== 'ADMIN' && team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
   } else {
     // Invitation de l'owner → c'est le joueur qui répond
-    if (request.id_user !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+    if (userRole !== 'ADMIN' && request.id_user !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
   }
 
   const updated = await prisma.teamJoinRequest.update({
@@ -72,7 +72,7 @@ export const handleRequestService = async ({ requestId, userId, status }) => {
   return updated
 }
 
-export const cancelRequestService = async ({ requestId, userId }) => {
+export const cancelRequestService = async ({ requestId, userId, userRole }) => {
   const request = await prisma.teamJoinRequest.findUnique({ where: { id: requestId } })
   if (!request) throw Object.assign(new Error('Demande introuvable'), { status: 404 })
   if (request.status !== 'PENDING') {
@@ -80,12 +80,10 @@ export const cancelRequestService = async ({ requestId, userId }) => {
   }
 
   if (request.sent_by === 'PLAYER') {
-    // Le joueur annule sa propre demande
-    if (request.id_user !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+    if (userRole !== 'ADMIN' && request.id_user !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
   } else {
-    // L'owner annule son invitation
     const team = await prisma.team.findUnique({ where: { id: request.id_team } })
-    if (team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+    if (userRole !== 'ADMIN' && team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
   }
 
   await prisma.teamJoinRequest.delete({ where: { id: requestId } })

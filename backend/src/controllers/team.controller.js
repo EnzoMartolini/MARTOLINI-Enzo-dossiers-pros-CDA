@@ -43,6 +43,8 @@ export const updateTeam = async (req, res) => {
     const team = await updateTeamService({
       id: parseInt(req.params.id),
       data: req.body,
+      userId: req.user.id,
+      userRole: req.user.role,
     })
     res.status(200).json(team)
   } catch (err) {
@@ -52,7 +54,7 @@ export const updateTeam = async (req, res) => {
 
 export const deleteTeam = async (req, res) => {
   try {
-    const team = await deleteTeamService({ id: parseInt(req.params.id) })
+    const team = await deleteTeamService({ id: parseInt(req.params.id), userId: req.user.id, userRole: req.user.role })
     res.status(200).json(team)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
@@ -65,6 +67,7 @@ export const kickMember = async (req, res) => {
       teamId: parseInt(req.params.id),
       targetUsername: req.params.username,
       ownerId: req.user.id,
+      ownerRole: req.user.role,
     })
     res.status(204).send()
   } catch (err) {
@@ -80,6 +83,7 @@ export const transferOwner = async (req, res) => {
       teamId: parseInt(req.params.id),
       newOwnerUsername: newCaptain,
       currentOwnerId: req.user.id,
+      currentOwnerRole: req.user.role,
     })
     res.status(200).json(team)
   } catch (err) {

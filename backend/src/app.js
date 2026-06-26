@@ -12,8 +12,8 @@ import requestRoutes from './routes/request.routes.js'
 import registrationRoutes from './routes/registration.routes.js'
 import gamesRoutes from './routes/games.routes.js'
 import pickBanRoutes from './routes/pickBan.routes.js'
-import { generateNextRound } from './controllers/match.controller.js'
 import { auth } from './middlewares/auth.js'
+import devRoutes from './routes/dev.routes.js'
 
 const app = express()
 
@@ -27,6 +27,10 @@ app.use(cookieParser())
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' })
 })
+
+if (process.env.NODE_ENV === 'development') {
+  app.use('/api/dev', devRoutes)
+}
 
 app.use('/api/auth', authRoutes)
 app.use('/api/users', usersRoutes)

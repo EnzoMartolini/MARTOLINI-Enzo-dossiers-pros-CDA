@@ -9,7 +9,7 @@ import {
     try {
       const registration = await getRegistrationService({
         tournamentId: parseInt(req.params.id),
-        userId: req.user?.id ?? 25,
+        userId: req.user.id,
       })
       res.status(200).json(registration)
     } catch (err) {
@@ -25,6 +25,7 @@ import {
         tournamentId: parseInt(req.params.id),
         rosterId: parseInt(rosterId),
         userId: req.user.id,
+        userRole: req.user.role,
       })
       res.status(201).json(registration)
     } catch (err) {
@@ -40,6 +41,7 @@ import {
         tournamentId: parseInt(req.params.id),
         rosterId: parseInt(rosterId),
         userId: req.user.id,
+        userRole: req.user.role,
       })
       res.status(200).json(registration)
     } catch (err) {

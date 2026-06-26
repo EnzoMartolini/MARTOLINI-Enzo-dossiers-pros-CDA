@@ -1,49 +1,39 @@
 import { jest } from '@jest/globals'
 
-// ── Mocks ──────────────────────────────────────────────
 const mockPrismaProfilPlayer = {
   findFirst: jest.fn(),
   findUnique: jest.fn(),
-  create: jest.fn(),
-  update: jest.fn(),
-  delete: jest.fn(),
-}
-
-const mockPrismaUser = {
-  findFirst: jest.fn(),
-  findUnique: jest.fn(),
+  findMany: jest.fn(),
   create: jest.fn(),
   update: jest.fn(),
   delete: jest.fn(),
 }
 
 jest.unstable_mockModule('../../../prisma/prisma.js', () => ({
-  prisma: {
-    profilPlayerLeagueOfLegend: mockPrismaProfilPlayer,
-    user: mockPrismaUser,
-  },
+  prisma: { profilPlayerLeagueOfLegend: mockPrismaProfilPlayer },
 }))
 
-jest.unstable_mockModule('bcrypt', () => ({
-  default: { hash: jest.fn().mockResolvedValue('hashed_password') },
-}))
+// Mock fetch pour éviter les vrais appels Riot API
+global.fetch = jest.fn()
 
-// ── Import app après mocks ─────────────────────────────
 const { default: app } = await import('../../app.js')
 const { default: request } = await import('supertest')
 
-// ── Helpers ────────────────────────────────────────────
 const fakeProfil = {
   id: 1,
-  id_user: 42,
+  id_user: 1,
   puuid: 'abc-123-puuid',
   role: 'MID',
-  rank: 'GOLD',
+  rank: 'GOLD II',
   team_id: null,
-  created_at: new Date().toISOString(),
 }
 
-beforeEach(() => jest.clearAllMocks())
+beforeEach(() => {
+  jest.clearAllMocks()
+  global.fetch
+    .mockResolvedValueOnce({ json: async () => ({ puuid: 'abc-123-puuid' }) })
+    .mockResolvedValueOnce({ json: async () => [{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II' }] })
+})
 
 // ════════════════════════════════════════════════════════
 // POST /api/profilPlayerLeagueOfLegend
@@ -55,75 +45,68 @@ describe('POST /api/profilPlayerLeagueOfLegend', () => {
 
     const res = await request(app)
       .post('/api/profilPlayerLeagueOfLegend')
-      .send({ userId: 42, puuid: 'abc-123-puuid', role: 'MID', rank: 'GOLD' })
+      .set('x-user-id', '1').set('x-user-role', 'PLAYER')
+      .send({ gameName: 'Faker#KR1', role: 'MID' })
 
     expect(res.status).toBe(201)
-    expect(res.body).toHaveProperty('puuid', 'abc-123-puuid')
-    expect(res.body).toHaveProperty('role', 'MID')
   })
 
   it('400 — champs manquants', async () => {
     const res = await request(app)
       .post('/api/profilPlayerLeagueOfLegend')
-      .send({ userId: 42 })
+      .set('x-user-id', '1').set('x-user-role', 'PLAYER')
+      .send({ gameName: 'Faker#KR1' })
 
     expect(res.status).toBe(400)
-    expect(res.body).toHaveProperty('error')
+    expect(res.body).toHaveProperty('message')
   })
 
-  it('400 — profil déjà existant', async () => {
+  it('409 — profil déjà existant', async () => {
     mockPrismaProfilPlayer.findFirst.mockResolvedValue(fakeProfil)
 
     const res = await request(app)
       .post('/api/profilPlayerLeagueOfLegend')
-      .send({ userId: 42, puuid: 'abc', role: 'MID', rank: 'GOLD' })
+      .set('x-user-id', '1').set('x-user-role', 'PLAYER')
+      .send({ gameName: 'Faker#KR1', role: 'MID' })
 
-    expect(res.status).toBe(400)
-    expect(res.body.error).toMatch(/déjà existant/)
+    expect(res.status).toBe(409)
+    expect(res.body.message).toMatch(/déjà existant/)
   })
 })
 
 // ════════════════════════════════════════════════════════
-// GET /api/profilPlayerLeagueOfLegend?userId=42
+// GET /api/profilPlayerLeagueOfLegend
 // ════════════════════════════════════════════════════════
 describe('GET /api/profilPlayerLeagueOfLegend', () => {
-  it('200 — retourne un profil par userId', async () => {
+  it('200 — retourne la liste des profils', async () => {
+    mockPrismaProfilPlayer.findMany.mockResolvedValue([fakeProfil])
+
+    const res = await request(app).get('/api/profilPlayerLeagueOfLegend')
+
+    expect(res.status).toBe(200)
+    expect(Array.isArray(res.body)).toBe(true)
+  })
+})
+
+// ════════════════════════════════════════════════════════
+// GET /api/profilPlayerLeagueOfLegend/:id
+// ════════════════════════════════════════════════════════
+describe('GET /api/profilPlayerLeagueOfLegend/:id', () => {
+  it('200 — retourne un profil', async () => {
     mockPrismaProfilPlayer.findUnique.mockResolvedValue(fakeProfil)
 
-    const res = await request(app)
-      .get('/api/profilPlayerLeagueOfLegend')
-      .query({ userId: '42' })
+    const res = await request(app).get('/api/profilPlayerLeagueOfLegend/1')
 
     expect(res.status).toBe(200)
     expect(res.body).toHaveProperty('puuid', 'abc-123-puuid')
   })
 
-  it('200 — retourne un profil par profilPlayerId', async () => {
-    mockPrismaProfilPlayer.findUnique.mockResolvedValue(fakeProfil)
-
-    const res = await request(app)
-      .get('/api/profilPlayerLeagueOfLegend')
-      .query({ profilPlayerId: '1' })
-
-    expect(res.status).toBe(200)
-    expect(res.body).toHaveProperty('id', 1)
-  })
-
-  it('400 — aucun identifiant fourni', async () => {
-    const res = await request(app).get('/api/profilPlayerLeagueOfLegend')
-
-    expect(res.status).toBe(400)
-    expect(res.body).toHaveProperty('error')
-  })
-
-  it('400 — profil introuvable', async () => {
+  it('404 — profil introuvable', async () => {
     mockPrismaProfilPlayer.findUnique.mockResolvedValue(null)
 
-    const res = await request(app)
-      .get('/api/profilPlayerLeagueOfLegend')
-      .query({ userId: '999' })
+    const res = await request(app).get('/api/profilPlayerLeagueOfLegend/999')
 
-    expect(res.status).toBe(400)
+    expect(res.status).toBe(404)
   })
 })
 
@@ -132,24 +115,26 @@ describe('GET /api/profilPlayerLeagueOfLegend', () => {
 // ════════════════════════════════════════════════════════
 describe('PATCH /api/profilPlayerLeagueOfLegend/:id', () => {
   it('200 — met à jour le rank', async () => {
-    const updated = { ...fakeProfil, rank: 'PLATINUM' }
+    const updated = { ...fakeProfil, rank: 'PLATINUM I' }
     mockPrismaProfilPlayer.update.mockResolvedValue(updated)
 
     const res = await request(app)
       .patch('/api/profilPlayerLeagueOfLegend/1')
-      .send({ rank: 'PLATINUM' })
+      .set('x-user-id', '1').set('x-user-role', 'PLAYER')
+      .send({ rank: 'PLATINUM I' })
 
     expect(res.status).toBe(200)
-    expect(res.body.rank).toBe('PLATINUM')
+    expect(res.body.rank).toBe('PLATINUM I')
   })
 
   it('400 — aucune donnée à modifier', async () => {
     const res = await request(app)
       .patch('/api/profilPlayerLeagueOfLegend/1')
+      .set('x-user-id', '1').set('x-user-role', 'PLAYER')
       .send({})
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toMatch(/Aucune donnée/)
+    expect(res.body.message).toMatch(/Aucune donnée/)
   })
 })
 
@@ -157,12 +142,13 @@ describe('PATCH /api/profilPlayerLeagueOfLegend/:id', () => {
 // DELETE /api/profilPlayerLeagueOfLegend/:id
 // ════════════════════════════════════════════════════════
 describe('DELETE /api/profilPlayerLeagueOfLegend/:id', () => {
-  it('200 — supprime un profil', async () => {
+  it('204 — supprime un profil', async () => {
     mockPrismaProfilPlayer.delete.mockResolvedValue(fakeProfil)
 
-    const res = await request(app).delete('/api/profilPlayerLeagueOfLegend/1')
+    const res = await request(app)
+      .delete('/api/profilPlayerLeagueOfLegend/1')
+      .set('x-user-id', '1').set('x-user-role', 'ADMIN')
 
-    expect(res.status).toBe(200)
-    expect(res.body).toHaveProperty('puuid', 'abc-123-puuid')
+    expect(res.status).toBe(204)
   })
 })

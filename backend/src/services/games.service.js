@@ -7,7 +7,10 @@ import { advanceWinnerInBracket } from './bracket.service.js'
 
 export const createGameService = async ({ matchId }) => {
   return prisma.game.create({
-    data: { match_id: matchId },
+    data: {
+      match_id: matchId,
+      gameleagueoflegend: { create: {} },
+    },
   })
 }
 

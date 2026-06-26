@@ -50,13 +50,8 @@ const teamsData = [
 async function main() {
   console.log('🌱 Début du seed...\n')
 
-  // Nettoyage dans l'ordre des dépendances
-  await prisma.compositionLeagueOfLegendRoster.deleteMany()
-  await prisma.leagueOfLegendRoster.deleteMany()
-  await prisma.roster.deleteMany()
-  await prisma.profilPlayerLeagueOfLegend.deleteMany()
-  await prisma.team.deleteMany()
-  await prisma.user.deleteMany()
+  // TRUNCATE + RESTART IDENTITY réinitialise les séquences → IDs toujours prévisibles
+  await prisma.$executeRaw`TRUNCATE TABLE "User", "Team", "Roster", "LeagueOfLegendRoster", "CompositionLeagueOfLegendRoster", "ProfilPlayerLeagueOfLegend" RESTART IDENTITY CASCADE`
   console.log('🧹 Base nettoyée\n')
 
   const hashedPassword = await bcrypt.hash('password123', 10)

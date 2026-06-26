@@ -60,6 +60,6 @@ export const logout = async (req, res) => {
     res.clearCookie('refreshToken', COOKIE_OPTIONS)
     res.status(200).json({ message: 'Déconnecté' })
   } catch (err) {
-    res.status(500).json({ message: err.message })
+    res.status(err.status ?? 500).json({ message: err.message })
   }
 }

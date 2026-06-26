@@ -93,7 +93,7 @@ export const getTournamentByIdService = async (tournamentId) => {
 // Uniquement possible si le tournoi est encore UPCOMING
 
 export const updateTournamentService = async ({ id, data, userId, userRole }) => {
-  if (!id) throw new Error('tournamentId requis')
+  if (!id) throw Object.assign(new Error('tournamentId requis'), { status: 400 })
 
   const tournament = await prisma.tournament.findUnique({ where: { id } })
   if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
@@ -108,7 +108,7 @@ export const updateTournamentService = async ({ id, data, userId, userRole }) =>
 
   if (!data?.startDate && !data?.endTime && !data?.maxTeams &&
       !data?.cashprize && !data?.participationPrice && !data?.format && !data?.seriesFormat && !data?.status) {
-    throw new Error('Aucune donnée à modifier')
+    throw Object.assign(new Error('Aucune donnée à modifier'), { status: 400 })
   }
 
   const now = new Date()
@@ -142,12 +142,12 @@ export const updateTournamentService = async ({ id, data, userId, userRole }) =>
 // ── Supprimer un tournoi ──────────────────────────────────────────────────────
 // Uniquement possible si le tournoi est encore UPCOMING
 
-export const deleteTournamentService = async ({ id, userId }) => {
-  if (!id) throw new Error('tournamentId requis')
+export const deleteTournamentService = async ({ id, userId, userRole }) => {
+  if (!id) throw Object.assign(new Error('tournamentId requis'), { status: 400 })
 
   const tournament = await prisma.tournament.findUnique({ where: { id } })
   if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
-  if (tournament.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (userRole !== 'ADMIN' && tournament.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
   if (tournament.status !== 'UPCOMING') {
     throw Object.assign(new Error('Impossible de supprimer un tournoi déjà lancé'), { status: 409 })
   }
@@ -168,8 +168,8 @@ export const closeTournamentService = async ({ tournamentId }) => {
 // ── Orchestrateur de démarrage ────────────────────────────────────────────────
 // Valide, génère le bracket, met en cache Redis
 
-export const startTournamentService = async ({ tournamentId, userId }) => {
-  const tournament = await validateAndStartService({ tournamentId, userId })
+export const startTournamentService = async ({ tournamentId, userId, userRole }) => {
+  const tournament = await validateAndStartService({ tournamentId, userId, userRole })
   const bracket = await generateBracketService({ tournament })
   await redis.set(BRACKET_KEY(tournamentId), JSON.stringify(bracket))
   return bracket
@@ -179,7 +179,7 @@ export const startTournamentService = async ({ tournamentId, userId }) => {
 // Vérifie les conditions et passe le tournoi en ONGOING
 // Si moins de 4 équipes → CANCELLED
 
-export const validateAndStartService = async ({ tournamentId, userId }) => {
+export const validateAndStartService = async ({ tournamentId, userId, userRole }) => {
   const tournament = await prisma.tournament.findUnique({
     where: { id: tournamentId },
     include: {
@@ -192,7 +192,7 @@ export const validateAndStartService = async ({ tournamentId, userId }) => {
   })
 
   if (!tournament) throw Object.assign(new Error('Tournoi introuvable'), { status: 404 })
-  if (tournament.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (userRole !== 'ADMIN' && tournament.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
   if (tournament.status !== 'UPCOMING') {
     throw Object.assign(new Error('Ce tournoi ne peut plus être lancé'), { status: 409 })
   }

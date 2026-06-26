@@ -1,13 +1,37 @@
 import { prisma } from "../../prisma/prisma.js";
 
-export const createProfilPlayerLeagueOfLegendService = async ({ userId, puuid, role, rank }) => {
-  if (!userId || !puuid || !role || !rank) throw new Error('userId requis');
+const getPuuidService = async (riotId) =>  {
 
-  const existing = await prisma.profilPlayerLeagueOfLegend.findFirst({
-    where: {id_user: userId}
-  });
+  const [splitedGameName, tagLine] = riotId.split('#')
+  const url = `https://europe.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${splitedGameName}/${tagLine}`
+  const response = await fetch(url, {
+    headers: { 'X-Riot-Token': process.env.RIOT_API_KEY }
+  })
 
-if (existing) throw new Error("Profil de joueur déjà existant");
+  const data = await response.json()
+  return data.puuid
+}
+
+const getRankByPuuidService = async (puuid) => {
+    const url = `https://euw1.api.riotgames.com/lol/league/v4/entries/by-puuid/${puuid}`
+    const response = await fetch(url, {
+      headers: { 'X-Riot-Token': process.env.RIOT_API_KEY }
+    })
+
+    const data = await response.json()
+    if (!data.length) return 'UNRANKED'
+    const rank = `${data[0].tier} ${data[0].rank}`
+    return rank
+}
+
+export const createProfilPlayerLeagueOfLegendService = async ({ userId, gameName, role }) => {
+  if (!userId || !gameName || !role ) throw Object.assign(new Error('userId, gameName et role requis'), { status: 400 })
+  
+  const puuid = await getPuuidService(gameName) 
+  const rank = await getRankByPuuidService(puuid) 
+
+  const existing = await prisma.profilPlayerLeagueOfLegend.findFirst({ where: { id_user: userId } })
+  if (existing) throw Object.assign(new Error('Profil de joueur déjà existant'), { status: 409 })
 
   const profilPlayer = await prisma.profilPlayerLeagueOfLegend.create({
     data: {id_user: userId, puuid, role, rank}
@@ -17,26 +41,17 @@ if (existing) throw new Error("Profil de joueur déjà existant");
 };
 
 export const getProfilPlayerLeagueOfLegendServiceById = async ({ profilPlayerId }) => {
-  if(!profilPlayerId ) throw new Error ('profilPlayerId requis');
+  if (!profilPlayerId) throw Object.assign(new Error('profilPlayerId requis'), { status: 400 })
 
-  const profilPlayer = profilPlayerId
-    ? await prisma.profilPlayerLeagueOfLegend.findUnique({ where: { id: profilPlayerId } })
-    : await prisma.profilPlayerLeagueOfLegend.findUnique({ where: { id_user: userId } });
-  
-  if (!profilPlayer) {
-    throw new Error('Utilisateur introuvable');
-  }
+  const profilPlayer = await prisma.profilPlayerLeagueOfLegend.findUnique({ where: { id: profilPlayerId } })
+  if (!profilPlayer) throw Object.assign(new Error('Profil introuvable'), { status: 404 })
 
-  return profilPlayer;
+  return profilPlayer
 }
 
-export const updateProfilPlayerLeagueOfLegendService = async ({ profilPlayerId, data}) => {
-
-  if (!profilPlayerId) throw new Error("profilPlayerId requis");
-
-  if (!data?.puuid && !data?.role && !data.rank) {
-    throw new Error("Aucune donnée à modifier");
-  }
+export const updateProfilPlayerLeagueOfLegendService = async ({ profilPlayerId, data }) => {
+  if (!profilPlayerId) throw Object.assign(new Error('profilPlayerId requis'), { status: 400 })
+  if (!data?.puuid && !data?.role && !data?.rank) throw Object.assign(new Error('Aucune donnée à modifier'), { status: 400 })
 
   const profilPlayer = await prisma.profilPlayerLeagueOfLegend.update({
     where: {id: profilPlayerId},
@@ -51,9 +66,8 @@ export const updateProfilPlayerLeagueOfLegendService = async ({ profilPlayerId, 
 
 };
 
-export const deleteProfilPlayerLeagueOfLegendService = async ({profilPlayerId}) => {
-  
-  if (!profilPlayerId) throw new Error("profilPlayerId requis")
+export const deleteProfilPlayerLeagueOfLegendService = async ({ profilPlayerId }) => {
+  if (!profilPlayerId) throw Object.assign(new Error('profilPlayerId requis'), { status: 400 })
 
     const profilPlayer = await prisma.profilPlayerLeagueOfLegend.delete({
       where: { id: profilPlayerId}

@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { auth } from '../middlewares/auth.js'
+import { requireAdmin } from '../middlewares/requireAuth.js'
 import {
   createTournament,
   getTournaments,
@@ -19,6 +20,6 @@ tournamentRoutes.post('/', auth, createTournament)
 tournamentRoutes.patch('/:id', auth, updateTournament)
 tournamentRoutes.delete('/:id', auth, deleteTournament)
 tournamentRoutes.post('/:id/start', auth, startTournament)
-tournamentRoutes.post('/:id/nextRound', auth, generateNextRound)
+tournamentRoutes.post('/:id/nextRound', auth, requireAdmin, generateNextRound)
 
 export default tournamentRoutes

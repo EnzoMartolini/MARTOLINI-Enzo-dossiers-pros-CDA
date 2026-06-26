@@ -2,50 +2,55 @@ import { createUserService, getUsersService, updateUserService, deleteUserServic
 
 export const createUser = async (req, res) => {
   try {
-    const user = await createUserService(req.body);
-    res.status(201).json(user);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
+    const user = await createUserService(req.body)
+    res.status(201).json(user)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
   }
-};
+}
 
 export const getUserById = async (req, res) => {
   try {
-    const user = await getUserByIdService({ id: parseInt(req.params.id) });
-    res.status(200).json(user);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
+    const user = await getUserByIdService({ id: parseInt(req.params.id) })
+    res.status(200).json(user)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
   }
-};
+}
 
 export const getUsers = async (req, res) => {
   try {
-    const { page, limit, ...search } = req.query;
-    const user = await getUsersService({ search, page, limit });
-    res.status(200).json(user);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
+    const { page, limit, ...search } = req.query
+    const user = await getUsersService({ search, page, limit })
+    res.status(200).json(user)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
   }
-};
+}
 
 export const updateUser = async (req, res) => {
   try {
     const user = await updateUserService({
       id: parseInt(req.params.id),
-      data: req.body
-    });
-
-    res.status(200).json(user);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
+      data: req.body,
+      userId: req.user.id,
+      userRole: req.user.role,
+    })
+    res.status(200).json(user)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
   }
-};
+}
 
 export const deleteUser = async (req, res) => {
   try {
-    const user = await deleteUserService ({id : parseInt(req.params.id)});
-    res.status(200).json(user);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
+    await deleteUserService({
+      id: parseInt(req.params.id),
+      userId: req.user.id,
+      userRole: req.user.role,
+    })
+    res.status(204).send()
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
   }
-};
+}

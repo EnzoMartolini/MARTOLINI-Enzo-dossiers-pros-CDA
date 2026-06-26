@@ -174,7 +174,7 @@ model CompositionLeagueOfLegendRoster {
 
 model TournamentRegistration {
     roster    Roster @relation(fields: [id_roster], references: [id], onDelete: Cascade)
-    id_roster Int    @unique
+    id_roster Int
 
     tournament    Tournament @relation(fields: [id_tournament], references: [id], onDelete: Cascade)
     id_tournament Int

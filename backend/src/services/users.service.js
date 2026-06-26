@@ -2,15 +2,10 @@ import { prisma } from "../../prisma/prisma.js";
 import bcrypt from 'bcrypt'
 
 export const createUserService = async ({ username, mail, password }) => {
-  if (!username || !mail || !password) throw new Error('username, password et mail requis');
+  if (!username || !mail || !password) throw Object.assign(new Error('username, password et mail requis'), { status: 400 })
 
-  const existing = await prisma.user.findFirst({
-  where: {
-    OR: [{ username }, { mail }]
-  }
-});
-
-if (existing) throw new Error("Mail ou pseudo déjà existant");
+  const existing = await prisma.user.findFirst({ where: { OR: [{ username }, { mail }] } })
+  if (existing) throw Object.assign(new Error('Mail ou pseudo déjà existant'), { status: 409 })
 
   const hashedPassword = await bcrypt.hash(password, 10)
 
@@ -24,27 +19,23 @@ if (existing) throw new Error("Mail ou pseudo déjà existant");
 };
 
 export const getUserByIdService = async ({ id }) => {
-  if(!id) throw new Error ('id requis');
+  if (!id) throw Object.assign(new Error('id requis'), { status: 400 })
 
-  const user = await prisma.user.findUnique({
-    where: { id }
-  })
-  
-  if (!user) {
-    throw new Error('Utilisateur introuvable');
-  }
+  const user = await prisma.user.findUnique({ where: { id } })
+  if (!user) throw Object.assign(new Error('Utilisateur introuvable'), { status: 404 })
   
   const {password: _, ...safeUser} = user
 
   return safeUser;
 }
 
-export const updateUserService = async ({ id, data}) => {
+export const updateUserService = async ({ id, data, userId, userRole }) => {
+  if (!id) throw Object.assign(new Error('userId requis'), { status: 400 })
 
-  if (!id) throw new Error("userId requis");
+  if (userRole !== 'ADMIN' && id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
   if (!data?.mail && !data?.password) {
-    throw new Error("Aucune donnée à modifier");
+    throw Object.assign(new Error('Aucune donnée à modifier'), { status: 400 })
   }
 
   const hashedPassword = data?.password
@@ -65,9 +56,10 @@ export const updateUserService = async ({ id, data}) => {
 
 };
 
-export const deleteUserService = async ({id}) => {
-  
-  if (!id) throw new Error("userId requis")
+export const deleteUserService = async ({ id, userId, userRole }) => {
+  if (!id) throw Object.assign(new Error('userId requis'), { status: 400 })
+
+  if (userRole !== 'ADMIN' && id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
     const user = await prisma.user.delete({
       where: { id: id}

@@ -64,13 +64,15 @@ export const getTeamByIdService = async (teamId) => {
   return formatTeam(team)
 }
 
-export const updateTeamService = async ({ id, data }) => {
-  if (!id) throw new Error('teamId requis')
-  if (!data?.name && !data?.game && !data?.tag) {
-    throw new Error('Aucune donnée à modifier')
-  }
+export const updateTeamService = async ({ id, data, userId, userRole }) => {
+  if (!id) throw Object.assign(new Error('teamId requis'), { status: 400 })
+  if (!data?.name && !data?.game && !data?.tag) throw Object.assign(new Error('Aucune donnée à modifier'), { status: 400 })
 
-  const team = await prisma.team.update({
+  const team = await prisma.team.findUnique({ where: { id } })
+  if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
+  if (userRole !== 'ADMIN' && team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+
+  return prisma.team.update({
     where: { id },
     data: {
       ...(data?.name && { name: data.name }),
@@ -78,24 +80,22 @@ export const updateTeamService = async ({ id, data }) => {
       ...(data?.game && { game: data.game }),
     },
   })
-
-  return team
 }
 
-export const deleteTeamService = async ({ id }) => {
-  if (!id) throw new Error('teamId requis')
+export const deleteTeamService = async ({ id, userId, userRole }) => {
+  if (!id) throw Object.assign(new Error('teamId requis'), { status: 400 })
 
-  const team = await prisma.team.delete({
-    where: { id },
-  })
+  const team = await prisma.team.findUnique({ where: { id } })
+  if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
+  if (userRole !== 'ADMIN' && team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
-  return team
+  return prisma.team.delete({ where: { id } })
 }
 
-export const kickMemberService = async ({ teamId, targetUsername, ownerId }) => {
+export const kickMemberService = async ({ teamId, targetUsername, ownerId, ownerRole }) => {
   const team = await prisma.team.findUnique({ where: { id: teamId } })
   if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
-  if (team.owner_id !== ownerId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (ownerRole !== 'ADMIN' && team.owner_id !== ownerId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
   const target = await prisma.user.findUnique({
     where: { username: targetUsername },
@@ -117,10 +117,10 @@ export const kickMemberService = async ({ teamId, targetUsername, ownerId }) => 
   })
 }
 
-export const transferOwnerService = async ({ teamId, newOwnerUsername, currentOwnerId }) => {
+export const transferOwnerService = async ({ teamId, newOwnerUsername, currentOwnerId, currentOwnerRole }) => {
   const team = await prisma.team.findUnique({ where: { id: teamId } })
   if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
-  if (team.owner_id !== currentOwnerId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (currentOwnerRole !== 'ADMIN' && team.owner_id !== currentOwnerId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
   const newOwner = await prisma.user.findUnique({
     where: { username: newOwnerUsername },

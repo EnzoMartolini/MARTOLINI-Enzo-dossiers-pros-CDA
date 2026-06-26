@@ -8,14 +8,14 @@ import {
 } from '../services/roster.service.js'
 
 export const createRoster = async (req, res) => {
-  console.log('body:', req.body)  
   try {
     const { name } = req.body ?? {}
     if (!name) return res.status(400).json({ message: 'name requis' })
     const roster = await createRosterService({
       teamId: parseInt(req.params.id),
       name,
-      // userId: req.user.id,
+      userId: req.user.id,
+      userRole: req.user.role,
     })
     res.status(201).json(roster)
   } catch (err) {
@@ -33,27 +33,25 @@ export const getRostersByTeamId = async (req, res) => {
 }
 
 export const updateRoster = async (req, res) => {
-  console.log("body", req.body)
   try {
-    const user = await updateRosterService({
+    const roster = await updateRosterService({
       rosterId: parseInt(req.params.rosterId),
-      data: req.body
-    });
-
-    res.status(200).json(user);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
+      data: req.body,
+    })
+    res.status(200).json(roster)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
   }
-};
+}
 
 export const deleteRoster = async (req, res) => {
   try {
-    const roster = await deleteRosterService ({rosterId : parseInt(req.params.rosterId)});
-    res.status(200).json(roster);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
+    await deleteRosterService({ rosterId: parseInt(req.params.rosterId) })
+    res.status(204).send()
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
   }
-};
+}
 
 export const addPlayerToRoster = async (req, res) => {
   try {
@@ -65,6 +63,7 @@ export const addPlayerToRoster = async (req, res) => {
       profilId: parseInt(profilId),
       isCaptain: isCaptain ?? false,
       userId: req.user.id,
+      userRole: req.user.role,
     })
     res.status(201).json(composition)
   } catch (err) {
@@ -79,6 +78,7 @@ export const removePlayerFromRoster = async (req, res) => {
       rosterId: parseInt(req.params.rosterId),
       profilId: parseInt(req.params.profilId),
       userId: req.user.id,
+      userRole: req.user.role,
     })
     res.status(204).send()
   } catch (err) {

@@ -67,7 +67,8 @@ export const deleteTournament = async (req, res) => {
   try {
     await deleteTournamentService({
       id: parseInt(req.params.id),
-      userId: req.user?.id ?? 45,
+      userId: req.user.id,
+      userRole: req.user.role,
     })
     res.status(204).send()
   } catch (err) {
@@ -80,6 +81,7 @@ export const startTournament = async (req, res) => {
     const bracket = await startTournamentService({
       tournamentId: parseInt(req.params.id),
       userId: req.user.id,
+      userRole: req.user.role,
     })
     res.status(200).json(bracket)
   } catch (err) {

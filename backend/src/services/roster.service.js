@@ -4,10 +4,10 @@ import { prisma } from '../../prisma/prisma.js'
 // RG-015 : owner only
 // RG-016 : lié à un jeu (LoL)
 
-export const createRosterService = async ({ teamId, name, userId }) => {
+export const createRosterService = async ({ teamId, name, userId, userRole }) => {
   const team = await prisma.team.findUnique({ where: { id: teamId } })
   if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
-  // if (team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (userRole !== 'ADMIN' && team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
   const nameTaken = await prisma.leagueOfLegendRoster.findUnique({ where: { name } })
   if (nameTaken) throw Object.assign(new Error('Ce nom de roster est déjà pris'), { status: 409 })
@@ -55,13 +55,11 @@ export const getRostersByTeamIdService = async (teamId) => {
 
 export const updateRosterService = async ({rosterId, data}) => {
 
-  if (!rosterId) throw new Error("rosterId requis");
-  if (!data?.name) {
-    throw new Error("Aucune donnée à modifier");
-  }
+  if (!rosterId) throw Object.assign(new Error('rosterId requis'), { status: 400 })
+  if (!data?.name) throw Object.assign(new Error('Aucune donnée à modifier'), { status: 400 })
 
   const team = await prisma.leagueOfLegendRoster.update({
-    where: {rosterId: rosterId},
+    where: {id: rosterId},
     data: {
       ...(data?.name && { name: data.name})
     },
@@ -71,7 +69,7 @@ export const updateRosterService = async ({rosterId, data}) => {
 }
 
 export const deleteRosterService = async ({rosterId}) => {
-  if (!rosterId) throw new Error("rosterId requis")
+  if (!rosterId) throw Object.assign(new Error('rosterId requis'), { status: 400 })
 
     const roster = await prisma.leagueOfLegendRoster.delete({
       where: { id: rosterId}
@@ -84,10 +82,10 @@ export const deleteRosterService = async ({rosterId}) => {
 // RG-024 : 1 seul roster par jeu à la fois (on vérifie que le joueur n'est pas dans un autre roster actif)
 // RG-025 : 1 capitaine par roster
 
-export const addPlayerToRosterService = async ({ teamId, rosterId, profilId, isCaptain, userId }) => {
+export const addPlayerToRosterService = async ({ teamId, rosterId, profilId, isCaptain, userId, userRole }) => {
   const team = await prisma.team.findUnique({ where: { id: teamId } })
   if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
-  if (team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (userRole !== 'ADMIN' && team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
   const roster = await prisma.roster.findUnique({
     where: { id: rosterId },
@@ -130,10 +128,10 @@ export const addPlayerToRosterService = async ({ teamId, rosterId, profilId, isC
 
 // ── Retirer un joueur du roster ───────────────────────────────────────────────
 
-export const removePlayerFromRosterService = async ({ teamId, rosterId, profilId, userId }) => {
+export const removePlayerFromRosterService = async ({ teamId, rosterId, profilId, userId, userRole }) => {
   const team = await prisma.team.findUnique({ where: { id: teamId } })
   if (!team) throw Object.assign(new Error('Équipe introuvable'), { status: 404 })
-  if (team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
+  if (userRole !== 'ADMIN' && team.owner_id !== userId) throw Object.assign(new Error('Accès interdit'), { status: 403 })
 
   const roster = await prisma.roster.findUnique({
     where: { id: rosterId },
