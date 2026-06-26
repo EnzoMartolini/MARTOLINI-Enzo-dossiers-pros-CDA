@@ -9,3 +9,4 @@ RiftArena/
 node_modules/
 .husky
 .git
+MEMORY.md
