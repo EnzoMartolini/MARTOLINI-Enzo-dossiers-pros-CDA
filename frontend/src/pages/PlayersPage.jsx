@@ -10,6 +10,18 @@ import { riotService } from "@/services/riot.service"
 
 const DDR = "https://ddragon.leagueoflegends.com/cdn/15.1.1"
 
+function ChampionIcon({ name, className }) {
+  return (
+    <img
+      src={`${DDR}/img/champion/${name}.png`}
+      alt={name}
+      title={name}
+      className={className}
+      onError={(e) => { e.target.style.display = "none" }}
+    />
+  )
+}
+
 const ROLE_API_MAP = { TOP: "Top", JUNGLE: "Jungle", MID: "Mid", ADC: "ADC", SUPPORT: "Support" }
 
 function adaptPlayer(p) {
