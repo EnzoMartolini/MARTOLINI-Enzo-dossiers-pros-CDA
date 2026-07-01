@@ -4,6 +4,7 @@ import { requireAdmin } from '../middlewares/requireAuth.js'
 import {
   createTournament,
   getTournaments,
+  getMyTournaments,
   getTournamentById,
   updateTournament,
   deleteTournament,
@@ -14,6 +15,7 @@ import { generateNextRound, getMatchesByTournamentId } from '../controllers/matc
 const tournamentRoutes = Router()
 
 tournamentRoutes.get('/', getTournaments)
+tournamentRoutes.get('/mine', auth, getMyTournaments)
 tournamentRoutes.get('/:id', getTournamentById)
 tournamentRoutes.get('/:id/matches', getMatchesByTournamentId)
 tournamentRoutes.post('/', auth, createTournament)

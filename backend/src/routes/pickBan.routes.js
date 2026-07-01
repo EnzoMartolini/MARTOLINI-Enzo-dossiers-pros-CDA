@@ -4,7 +4,7 @@ import { getPicksBansByGame, addBans, addPicks } from '../controllers/pickBan.co
 
 const pickBanRoutes = Router({ mergeParams: true })
 
-pickBanRoutes.get('/', getPicksBansByGame)
+pickBanRoutes.get('/picks-bans', getPicksBansByGame)
 pickBanRoutes.post('/rosters/:rosterId/bans', auth, addBans)
 pickBanRoutes.post('/rosters/:rosterId/picks', auth, addPicks)
 

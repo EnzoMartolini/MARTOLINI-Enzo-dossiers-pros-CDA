@@ -6,12 +6,12 @@ import {
   cancelRequest,
   getNotifications,
 } from '../controllers/request.controller.js'
-import { requireAuth } from '../middlewares/requireAuth.js'
+import { auth } from '../middlewares/auth.js'
 
 const requestRoutes = Router()
 
-requestRoutes.get('/notifications', requireAuth, getNotifications)
-requestRoutes.post('/:id/requests', requireAuth, joinRequest)
+requestRoutes.get('/notifications', auth, getNotifications)
+requestRoutes.post('/:id/requests', auth, joinRequest)
 
 /**
  * @swagger
@@ -46,7 +46,7 @@ requestRoutes.post('/:id/requests', requireAuth, joinRequest)
  *       403:
  *         description: Réservé au capitaine
  */
-requestRoutes.post('/:id/invites', requireAuth, invitePlayer)
+requestRoutes.post('/:id/invites', auth, invitePlayer)
 
 /**
  * @swagger
@@ -85,7 +85,7 @@ requestRoutes.post('/:id/invites', requireAuth, invitePlayer)
  *       401:
  *         description: Non authentifié
  */
-requestRoutes.patch('/:id/requests/:requestId', requireAuth, handleRequest)
+requestRoutes.patch('/:id/requests/:requestId', auth, handleRequest)
 
 /**
  * @swagger
@@ -107,6 +107,6 @@ requestRoutes.patch('/:id/requests/:requestId', requireAuth, handleRequest)
  *       401:
  *         description: Non authentifié
  */
-requestRoutes.delete('/requests/:requestId', requireAuth, cancelRequest)
+requestRoutes.delete('/requests/:requestId', auth, cancelRequest)
 
 export default requestRoutes
