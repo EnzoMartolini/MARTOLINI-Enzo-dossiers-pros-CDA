@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: riftarena_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: riftarena
+      POSTGRES_PASSWORD: riftarena
+      POSTGRES_DB: riftarena
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U riftarena"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: riftarena_redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: riftarena_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file: ./backend/.env
+    environment:
+      # Surcharge l'IP externe du .env par les noms de services Docker
+      DATABASE_URL: postgresql://riftarena:riftarena@postgres:5432/riftarena
+      REDIS_URL: redis://redis:6379
+      FRONTEND_URL: http://76.13.44.197
+    ports:
+      - "3000:3000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://76.13.44.197:3000
+    container_name: riftarena_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+
+volumes:
+  postgres_data:
