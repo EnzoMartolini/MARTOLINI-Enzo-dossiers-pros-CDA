@@ -31,6 +31,29 @@ export const createTeamService = async ({ name, tag, userId }) => {
   return getTeamByIdService(team.id)
 }
 
+export const getMyTeamsService = async (userId) => {
+  const teams = await prisma.team.findMany({
+    where: {
+      OR: [
+        { owner_id: userId },
+        { profilplayerleagueoflegend: { some: { id_user: userId } } },
+      ],
+    },
+    include: {
+      user: { select: { id: true, username: true } },
+      profilplayerleagueoflegend: {
+        select: { id: true, role: true, rank: true, user: { select: { id: true, username: true } } },
+      },
+      teamjoinrequest: {
+        where: { status: 'PENDING' },
+        include: { user: { select: { id: true, username: true } } },
+      },
+    },
+  })
+
+  return teams.map(formatTeam)
+}
+
 export const getTeamsService = async ({ search } = {}) => {
   const teams = await prisma.team.findMany({
     where: search

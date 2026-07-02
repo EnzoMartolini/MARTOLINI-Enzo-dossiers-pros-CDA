@@ -6,6 +6,13 @@ export const teamsService = {
 
   getById: (id) => apiFetch(`/api/teams/${id}`),
 
+  getMine: (authFetch) =>
+    authFetch(`${API_URL}/api/teams/mine`)
+      .then((res) => {
+        if (!res.ok) return res.json().then((e) => Promise.reject(new Error(e.message)))
+        return res.json()
+      }),
+
   create: (authFetch, { name, tag }) =>
     authFetch(`${API_URL}/api/teams`, {
       method: 'POST',

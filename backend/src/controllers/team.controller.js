@@ -1,5 +1,6 @@
 import {
   createTeamService,
+  getMyTeamsService,
   getTeamsService,
   getTeamByIdService,
   updateTeamService,
@@ -15,6 +16,15 @@ export const createTeam = async (req, res) => {
     if (!name || !tag) return res.status(400).json({ message: 'name et tag requis' })
     const team = await createTeamService({ name, tag, userId: req.user.id })
     res.status(201).json(team)
+  } catch (err) {
+    res.status(err.status ?? 500).json({ message: err.message })
+  }
+}
+
+export const getMyTeams = async (req, res) => {
+  try {
+    const teams = await getMyTeamsService(req.user.id)
+    res.status(200).json(teams)
   } catch (err) {
     res.status(err.status ?? 500).json({ message: err.message })
   }

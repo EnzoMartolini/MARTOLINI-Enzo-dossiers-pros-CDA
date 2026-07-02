@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { auth } from '../middlewares/auth.js'
 import {
   createTeam,
+  getMyTeams,
   getTeams,
   getTeamById,
   updateTeam,
@@ -13,6 +14,7 @@ import {
 
 const teamRoutes = Router()
 
+teamRoutes.get('/mine', auth, getMyTeams)
 teamRoutes.get('/', getTeams)
 teamRoutes.get('/:id', getTeamById)
 teamRoutes.get('/:id/matches', getTeamMatches)

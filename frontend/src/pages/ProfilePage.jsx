@@ -196,9 +196,8 @@ function EquipeTab() {
 
   async function loadTeam() {
     try {
-      const profil = await profilPlayerService.getMe(authFetch)
-      if (!profil?.team) { setTeam(null); return }
-      setTeam(await teamsService.getById(profil.team.id))
+      const teams = await teamsService.getMine(authFetch)
+      setTeam(teams?.[0] ?? null)
     } catch {
       setTeam(null)
     } finally {
