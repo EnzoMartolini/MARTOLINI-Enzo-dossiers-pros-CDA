@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "node src/server.js",
     "seed": "node prisma/seed.js",
-    "test": "node --experimental-vm-modules node_modules/.bin/jest",
-    "test:coverage": "node --experimental-vm-modules node_modules/.bin/jest --coverage"
+    "test": "node --experimental-vm-modules node_modules/.bin/jest --forceExit",
+    "test:coverage": "node --experimental-vm-modules node_modules/.bin/jest --coverage --forceExit"
   },
   "repository": {
     "type": "git",
