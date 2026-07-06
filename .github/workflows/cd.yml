@@ -20,11 +20,14 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: 22
-          script: |
+          script: 
             cd ${{ secrets.VPS_PROJECT_PATH }}
-            git pull origin main
+            git fetch origin
+            git checkout main
+            git reset --hard origin/main
             docker compose build
             docker compose up -d
             sudo cp nginx/riftarena.conf /etc/nginx/sites-available/riftarena
             sudo ln -sf /etc/nginx/sites-available/riftarena /etc/nginx/sites-enabled/riftarena
+            sudo rm -f /etc/nginx/sites-enabled/default
             sudo nginx -t && sudo systemctl reload nginx

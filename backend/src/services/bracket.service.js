@@ -10,26 +10,31 @@ export const BRACKET_KEY = (id) => `bracket:${id}`
 // Mélange les rosters aléatoirement et crée les matchs du round 1
 // Chaque createMatchService crée automatiquement la game 1 du match
 
+const buildRoundMatches = async (tournamentId, rosterIds) => {
+  const matches = []
+  for (let i = 0; i < rosterIds.length; i += 2) {
+    if (i + 1 >= rosterIds.length) {
+      // Nombre impair : bye automatique pour la dernière équipe
+      matches.push({ matchId: null, roster1: rosterIds[i], roster2: null, winner: rosterIds[i] })
+    } else {
+      const match = await createMatchService({
+        tournamentId,
+        firstRosterId: rosterIds[i],
+        secondRosterId: rosterIds[i + 1],
+      })
+      matches.push({ matchId: match.id, roster1: rosterIds[i], roster2: rosterIds[i + 1], winner: null })
+    }
+  }
+  return matches
+}
+
 export const generateBracketService = async ({ tournament }) => {
   const rosterIds = tournament.tournamentregistration.map((r) => r.id_roster)
 
   // Mélange aléatoire des rosters pour éviter des brackets prévisibles
   const shuffled = [...rosterIds].sort(() => Math.random() - 0.5)
 
-  const round1Matches = []
-  for (let i = 0; i + 1 < shuffled.length; i += 2) {
-    const match = await createMatchService({
-      tournamentId: tournament.id,
-      firstRosterId: shuffled[i],
-      secondRosterId: shuffled[i + 1],
-    })
-    round1Matches.push({
-      matchId: match.id,
-      roster1: shuffled[i],
-      roster2: shuffled[i + 1],
-      winner: null,
-    })
-  }
+  const round1Matches = await buildRoundMatches(tournament.id, shuffled)
 
   return {
     tournamentId: tournament.id,
@@ -75,21 +80,8 @@ export const advanceWinnerInBracket = async (tournamentId, completedMatchId, win
           // Un seul gagnant = finale terminée → délègue la clôture au service dédié
           await closeTournamentService({ tournamentId })
         } else {
-          // Plusieurs gagnants → création des matchs du round suivant
-          const nextMatches = []
-          for (let i = 0; i + 1 < winners.length; i += 2) {
-            const match = await createMatchService({
-              tournamentId,
-              firstRosterId: winners[i],
-              secondRosterId: winners[i + 1],
-            })
-            nextMatches.push({
-              matchId: match.id,
-              roster1: winners[i],
-              roster2: winners[i + 1],
-              winner: null,
-            })
-          }
+          // Plusieurs gagnants → création des matchs du round suivant (avec bye si nombre impair)
+          const nextMatches = await buildRoundMatches(tournamentId, winners)
           bracket.rounds.push({ round: r + 2, matches: nextMatches })
         }
       }
